@@ -3,7 +3,7 @@ DC = docker compose
 PHP = $(DC) exec php
 
 .DEFAULT_GOAL := help
-.PHONY: help init up down restart build logs ps sh composer console jwt-keys front-sh psql redis-cli db-migrate db-reset db-test db-seed db-backup db-restore test test-api test-front uml clean
+.PHONY: help init up down restart build logs ps sh composer console jwt-keys front-sh psql redis-cli db-migrate db-reset db-test db-seed db-backup db-restore test test-api test-front stan semgrep coverage audit uml clean
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -86,6 +86,22 @@ test-api: ## Tests PHPUnit de l'API
 test-front: ## Tests Vitest et lint du front
 	$(DC) exec front npm test
 	$(DC) exec front npm run lint
+
+stan: ## Analyse statique PHPStan (niveau 8, bloquante en CI)
+	$(PHP) php bin/console cache:warmup --env=dev
+	$(PHP) vendor/bin/phpstan analyse --no-progress
+
+semgrep: ## Semgrep : tests des règles SideKey puis analyse (image Docker épinglée, comme la CI)
+	docker run --rm -v "$(CURDIR):/src" -w /src semgrep/semgrep:1.99.0@sha256:ae27024c16f7848cdbfd49c24ed0b78b13f13b85fcd7b87c679aaa8b0c0dce98 sh -c "semgrep --test --metrics=off semgrep && semgrep scan --metrics=off --error --config p/php --config p/security-audit --config semgrep/sidekey.yml api/src api/tests front/src"
+
+coverage: ## Couverture : PHPUnit (Xdebug) et Vitest, rapports dans api/coverage et front/coverage
+	$(PHP) env XDEBUG_MODE=coverage php bin/phpunit --coverage-clover=coverage/clover.xml --coverage-html=coverage/html --coverage-text
+	php scripts/couverture-clover.php api/coverage/clover.xml 90 src/Service src/Repository
+	$(DC) exec front npm run test:coverage
+
+audit: ## Audits de dépendances (Composer, npm), comme la CI
+	$(PHP) composer audit --no-dev --abandoned=report
+	$(DC) exec front npm audit --omit=dev --audit-level=high
 
 uml: ## Exporte les diagrammes PlantUML (docs/uml/exports, PNG + SVG)
 	@bash scripts/export-uml.sh

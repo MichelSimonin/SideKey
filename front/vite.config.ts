@@ -28,6 +28,11 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
+      // Rapport publié par la CI (T-03) : résumé dans le journal, HTML et lcov en artefact
+      reporter: ['text-summary', 'html', 'lcov', 'json-summary'],
+      reportsDirectory: 'coverage',
+      // Seuils bloquants : la couverture mesurée est de 95 à 97 % ; la marge évite les échecs de bruit, pas les régressions
+      thresholds: { statements: 90, branches: 85, functions: 90, lines: 90 },
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx'],
     },
