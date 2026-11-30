@@ -164,18 +164,20 @@
     "back": "Back to the catalogue"
   },
   "admin": {
-    "title": "Catalogue administration",
+    "title": "Administration",
     "nav": {
       "label": "Administration sections",
       "link": "Administration",
       "games": "Games and offers",
       "publishers": "Publishers",
-      "platforms": "Platforms"
+      "platforms": "Platforms",
+      "orders": "Orders"
     },
     "access": {
       "checking": "Checking access rights…",
       "deniedTitle": "Access denied",
-      "denied": "Your account is not allowed to manage the catalogue."
+      "denied": "Your account is not allowed to manage the catalogue.",
+      "deniedOrders": "Your account is not allowed to view orders."
     },
     "errors": {
       "forbidden": "You are not allowed to perform this action.",
@@ -330,6 +332,85 @@
       "inUse_one": "Used by {{count}} offer: deletion impossible.",
       "inUse_other": "Used by {{count}} offers: deletion impossible.",
       "none": "No platform."
+    },
+    "orders": {
+      "title": "Orders",
+      "reviewQueue_zero": "Review queue: empty",
+      "reviewQueue_one": "Review queue: {{count}} order",
+      "reviewQueue_other": "Review queue: {{count}} orders",
+      "searchForm": "Search orders",
+      "search": "Reference or customer email",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "apply": "Search",
+      "results_one": "{{count}} order",
+      "results_other": "{{count}} orders",
+      "none": "No order matches this search.",
+      "caption": "Order list",
+      "columns": {
+        "reference": "Reference",
+        "date": "Date",
+        "client": "Customer",
+        "items": "Keys",
+        "total": "Amount"
+      },
+      "open": "View order {{reference}}",
+      "statuses": {
+        "EN_ATTENTE_PAIEMENT": "Awaiting payment",
+        "A_VERIFIER": "Under review",
+        "PAYEE": "Paid",
+        "EXPIREE": "Expired",
+        "ANNULEE": "Cancelled",
+        "REMBOURSEE": "Refunded"
+      }
+    },
+    "order": {
+      "back": "Back to the order list",
+      "title": "Order {{reference}}",
+      "reference": "Full reference",
+      "createdAt": "Placed on",
+      "paidAt": "Paid on",
+      "total": "Amount",
+      "client": "Customer",
+      "email": "Email address",
+      "accountAge": "Account age when ordering",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "previousOrders": "Previous orders (paid, under review or refunded)",
+      "firstOrder": "None: first order",
+      "decision": "Decision on the order under review",
+      "decisionHint": "Approve: the keys become visible to the customer. Reject: the payment is refunded and the keys go back into stock. The decision is final and recorded in the audit log.",
+      "approve": "Approve the order",
+      "approveConfirm": "Approve this order and deliver its keys to the customer?",
+      "approved": "Order approved: the keys are delivered to the customer.",
+      "reject": "Reject and refund",
+      "rejectConfirm": "Reject this order, refund it and put its keys back into stock?",
+      "rejected": "Order rejected: refunded, keys back in stock.",
+      "lines": "Order contents",
+      "payments": "Payments",
+      "history": "Status history",
+      "columns": {
+        "game": "Game",
+        "platform": "Platform",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price",
+        "subtotal": "Subtotal",
+        "keys": "Keys",
+        "date": "Date",
+        "card": "Card",
+        "code": "Return code"
+      },
+      "keys": "{{reserved}} reserved, {{sold}} sold",
+      "cardEnding": "ending in {{digits}}",
+      "paymentStatuses": {
+        "EN_ATTENTE": "Pending",
+        "ACCEPTE": "Accepted",
+        "REFUSE": "Declined",
+        "ERREUR": "Failed",
+        "REMBOURSE": "Refunded"
+      },
+      "by": "by {{author}}",
+      "bySystem": "by the system"
     }
   }
 }

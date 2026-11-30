@@ -164,18 +164,20 @@
     "back": "Retour au catalogue"
   },
   "admin": {
-    "title": "Administration du catalogue",
+    "title": "Administration",
     "nav": {
       "label": "Sections de l'administration",
       "link": "Administration",
       "games": "Jeux et offres",
       "publishers": "Éditeurs",
-      "platforms": "Plateformes"
+      "platforms": "Plateformes",
+      "orders": "Commandes"
     },
     "access": {
       "checking": "Vérification des droits d'accès…",
       "deniedTitle": "Accès refusé",
-      "denied": "Votre compte n'a pas le droit de gérer le catalogue."
+      "denied": "Votre compte n'a pas le droit de gérer le catalogue.",
+      "deniedOrders": "Votre compte n'a pas le droit de consulter les commandes."
     },
     "errors": {
       "forbidden": "Vous n'avez pas le droit d'effectuer cette action.",
@@ -330,6 +332,85 @@
       "inUse_one": "Utilisée par {{count}} offre : suppression impossible.",
       "inUse_other": "Utilisée par {{count}} offres : suppression impossible.",
       "none": "Aucune plateforme."
+    },
+    "orders": {
+      "title": "Commandes",
+      "reviewQueue_zero": "File « à vérifier » : vide",
+      "reviewQueue_one": "File « à vérifier » : {{count}} commande",
+      "reviewQueue_other": "File « à vérifier » : {{count}} commandes",
+      "searchForm": "Recherche dans les commandes",
+      "search": "Référence ou e-mail du client",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "apply": "Rechercher",
+      "results_one": "{{count}} commande",
+      "results_other": "{{count}} commandes",
+      "none": "Aucune commande ne correspond à cette recherche.",
+      "caption": "Liste des commandes",
+      "columns": {
+        "reference": "Référence",
+        "date": "Date",
+        "client": "Client",
+        "items": "Clés",
+        "total": "Montant"
+      },
+      "open": "Voir la commande {{reference}}",
+      "statuses": {
+        "EN_ATTENTE_PAIEMENT": "En attente de paiement",
+        "A_VERIFIER": "À vérifier",
+        "PAYEE": "Payée",
+        "EXPIREE": "Expirée",
+        "ANNULEE": "Annulée",
+        "REMBOURSEE": "Remboursée"
+      }
+    },
+    "order": {
+      "back": "Retour à la liste des commandes",
+      "title": "Commande {{reference}}",
+      "reference": "Référence complète",
+      "createdAt": "Passée le",
+      "paidAt": "Payée le",
+      "total": "Montant",
+      "client": "Client",
+      "email": "Adresse e-mail",
+      "accountAge": "Ancienneté du compte à la commande",
+      "hours_one": "{{count}} heure",
+      "hours_other": "{{count}} heures",
+      "previousOrders": "Commandes précédentes (payées, à vérifier ou remboursées)",
+      "firstOrder": "Aucune : première commande",
+      "decision": "Décision sur la commande à vérifier",
+      "decisionHint": "Valider : les clés deviennent visibles pour le client. Refuser : le paiement est remboursé et les clés reviennent en stock. La décision est définitive et enregistrée dans le journal d'audit.",
+      "approve": "Valider la commande",
+      "approveConfirm": "Valider cette commande et livrer ses clés au client ?",
+      "approved": "Commande validée : les clés sont livrées au client.",
+      "reject": "Refuser et rembourser",
+      "rejectConfirm": "Refuser cette commande, la rembourser et remettre ses clés en stock ?",
+      "rejected": "Commande refusée : remboursée, clés remises en stock.",
+      "lines": "Contenu de la commande",
+      "payments": "Paiements",
+      "history": "Historique des statuts",
+      "columns": {
+        "game": "Jeu",
+        "platform": "Plateforme",
+        "quantity": "Quantité",
+        "unitPrice": "Prix unitaire",
+        "subtotal": "Sous-total",
+        "keys": "Clés",
+        "date": "Date",
+        "card": "Carte",
+        "code": "Code retour"
+      },
+      "keys": "{{reserved}} réservée(s), {{sold}} vendue(s)",
+      "cardEnding": "se terminant par {{digits}}",
+      "paymentStatuses": {
+        "EN_ATTENTE": "En cours",
+        "ACCEPTE": "Accepté",
+        "REFUSE": "Refusé",
+        "ERREUR": "En erreur",
+        "REMBOURSE": "Remboursé"
+      },
+      "by": "par {{author}}",
+      "bySystem": "par le système"
     }
   }
 }
