@@ -27,7 +27,12 @@ Navigateur (SPA React) ──HTTPS/JSON + JWT──▶ Proxy ──▶ Présenta
 | **Métier** | `api/src/Service`, `Security/Voter` | Règles de gestion §6, transactions, anti-fraude, autorisations, audit | Aucune connaissance de HTTP (pas de `Request`, pas de code de statut) | Voters (RBAC + propriété anti-IDOR), transactions, journal d'audit |
 | **Accès aux données** | `api/src/Repository`, `Infrastructure/Redis`, `Infrastructure/Crypto` | Requêtes SQL paramétrées, PL/pgSQL, Redis, chiffrement / déchiffrement | Aucune règle métier, aucune décision d'autorisation | Requêtes préparées, compte SGBD à moindre privilège, AES-GCM + HMAC, clés Redis construites depuis des identifiants validés |
 
-### 1.1 Règles de dépendance vérifiées en revue
+### 1.1 Règles de dépendance vérifiées en revue et par la CI
+
+> Depuis T-03, les règles 1 et 2 sont **automatisées** par Semgrep (`semgrep/sidekey.yml`, règles
+> `sidekey-couche-controleur-repository` et `sidekey-couche-service-http`) : une PR qui les viole ne passe pas la CI.
+> Les règles 3 à 5 restent vérifiées en revue (voir [ADR-0009](../adr/0009-ci-analyse-statique-securite-et-couverture.md)).
+> `Http/` regroupe les aides propres à la requête HTTP qui ne sont ni des contrôleurs ni de la sécurité (cookie du panier).
 
 1. Un contrôleur **n'injecte jamais** un `EntityManager` ni un repository : il appelle un
    service. *(Exception documentée : les contrôleurs de lecture du catalogue appellent un
@@ -62,6 +67,7 @@ api/src/
 ├── Infrastructure/Config/   validation des seuils anti-fraude au réchauffage du cache
 ├── Security/                utilisateur, fournisseur, permissions (matrice RBAC), jetons JWT, cookies et CSRF
 ├── Security/Voter/          autorisations (rôle + propriété)
+├── Http/                    aides HTTP de la couche présentation (cookie du panier)
 ├── EventSubscriber/         en-têtes de sécurité, exceptions JSON
 └── Exception/               exceptions métier traduites en codes HTTP
 ```

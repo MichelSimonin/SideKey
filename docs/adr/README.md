@@ -16,6 +16,7 @@ Ces fiches ne racontent pas le code : elles expliquent **pourquoi** il est écri
 | ADR-0006 | [Architecture en couches de l'API](0006-architecture-en-couches.md)                                             | Accepté | §8.1, §8.2 (REAC C6)  | 2026-11-23 |
 | ADR-0007 | [PlantUML pour tous les diagrammes](0007-modelisation-plantuml.md)                                              | Accepté | B5 (§0.2)             | 2026-11-23 |
 | ADR-0008 | [Paiement simulé et anti-fraude de niveau Équilibré](0008-paiement-simule-et-anti-fraude.md)                    | Accepté | F12 (§0.1), R3 (§0.3) | 2026-11-23 |
+| ADR-0009 | [Analyse statique, analyse de sécurité et couverture dans la CI](0009-ci-analyse-statique-securite-et-couverture.md) | Accepté | ENF-07, ENF-09 (§13) | 2026-11-30 |
 
 Les huit fiches sont produites par le ticket **#4 (C-03)** « Modélisation PlantUML et ADR ». Les décisions B1, B2, B3, B5, R1, R3 et R4, ainsi que F12, y sont traduites ; les tickets de mise en œuvre sont rappelés dans chaque fiche.
 
