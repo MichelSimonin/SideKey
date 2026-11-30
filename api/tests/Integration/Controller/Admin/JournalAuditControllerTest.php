@@ -22,7 +22,7 @@ final class JournalAuditControllerTest extends CommandesAdminWebTestCase
 
         $reponse = $this->admin('GET', '/api/admin/journal-audit?action=COMMANDE_VALIDEE&ressource=commande&ressourceId='.$commandeId.'&du='.date('Y-m-d').'&au='.date('Y-m-d'));
 
-        self::assertSame(200, $reponse['statut'], json_encode($reponse['corps']));
+        self::assertSame(200, $reponse['statut'], json_encode($reponse['corps'], \JSON_THROW_ON_ERROR));
         self::assertSame(1, $reponse['corps']['total']);
         $entree = $reponse['corps']['entrees'][0];
         self::assertSame(['id', 'action', 'ressource', 'ressourceId', 'auteur', 'le'], array_keys($entree), 'pas d\'empreinte d\'IP exposée');

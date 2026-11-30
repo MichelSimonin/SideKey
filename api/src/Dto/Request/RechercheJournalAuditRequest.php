@@ -45,6 +45,11 @@ final class RechercheJournalAuditRequest
 
     private static function date(?string $valeur): ?\DateTimeImmutable
     {
-        return null === $valeur || '' === $valeur ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $valeur) ?: null);
+        if (null === $valeur || '' === $valeur) {
+            return null;
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeur);
+
+        return false === $date ? null : $date;
     }
 }

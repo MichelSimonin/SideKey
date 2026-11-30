@@ -29,7 +29,7 @@ abstract class CommandesAdminWebTestCase extends PaiementWebTestCase
         $cles = $this->stocker($offre, $quantite + 1);
         $reference = $this->commander($acheteur, $offre, $quantite);
         $paiement = $this->payer($reference, $acheteur);
-        self::assertSame('A_VERIFIER', $paiement['corps']['commande']['statut'] ?? null, json_encode($paiement['corps']));
+        self::assertSame('A_VERIFIER', $paiement['corps']['commande']['statut'] ?? null, json_encode($paiement['corps'], \JSON_THROW_ON_ERROR));
 
         return ['reference' => $reference, 'acheteur' => $acheteur, 'offre' => $offre, 'cles' => $cles];
     }

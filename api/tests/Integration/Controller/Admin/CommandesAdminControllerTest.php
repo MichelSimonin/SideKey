@@ -87,7 +87,7 @@ final class CommandesAdminControllerTest extends CommandesAdminWebTestCase
 
         $reponse = $this->admin('POST', '/api/admin/commandes/'.$commande['reference'].'/validation');
 
-        self::assertSame(200, $reponse['statut'], json_encode($reponse['corps']));
+        self::assertSame(200, $reponse['statut'], json_encode($reponse['corps'], \JSON_THROW_ON_ERROR));
         self::assertSame('PAYEE', $reponse['corps']['statut']);
         self::assertNotNull($reponse['corps']['payeeLe']);
         self::assertSame(['nouveauStatut' => 'PAYEE', 'auteur' => self::ADMIN], array_intersect_key(end($reponse['corps']['historique']), ['nouveauStatut' => 0, 'auteur' => 0]));
@@ -116,7 +116,7 @@ final class CommandesAdminControllerTest extends CommandesAdminWebTestCase
 
         $reponse = $this->admin('POST', '/api/admin/commandes/'.$commande['reference'].'/refus', langue: 'en');
 
-        self::assertSame(200, $reponse['statut'], json_encode($reponse['corps']));
+        self::assertSame(200, $reponse['statut'], json_encode($reponse['corps'], \JSON_THROW_ON_ERROR));
         self::assertSame('REMBOURSEE', $reponse['corps']['statut']);
         self::assertSame(['REMBOURSE'], $this->statutsPaiements($commande['reference']));
         self::assertSame(0, $this->clesPar($commande['reference'], 'RESERVEE'));
