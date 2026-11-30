@@ -47,6 +47,8 @@ error:
     commande_en_cours: 'You already have an order awaiting payment: pay or cancel it before placing another one.'
     commande_introuvable: 'This order does not exist.'
     commande_non_annulable: 'This order can no longer be cancelled: it has been paid, has expired or is already cancelled.'
+    # Order back office (F-10)
+    commande_non_a_verifier: 'This order is no longer awaiting review: it has already been approved or rejected, perhaps by a colleague. Reload the page.'
     # Catalogue management (F-09): generic messages, never an entered value or SQL detail
     invalid_value: 'Invalid value.'
     catalogue_introuvable: 'This item does not exist.'
