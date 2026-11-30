@@ -8,7 +8,7 @@ use App\Dto\Request\AjouterLignePanierRequest;
 use App\Dto\Request\ModifierLignePanierRequest;
 use App\Dto\Response\PanierResponse;
 use App\Service\Panier\Panier;
-use App\Service\Panier\PanierCookie;
+use App\Http\PanierCookie;
 use App\Service\Panier\PanierService;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\JsonResponse;
