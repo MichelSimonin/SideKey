@@ -12,6 +12,7 @@ export function ConfirmButton({
   prompt,
   onConfirm,
   disabled = false,
+  tone = 'danger',
 }: {
   /** Nom accessible du bouton d'origine. */
   label: string
@@ -21,6 +22,8 @@ export function ConfirmButton({
   prompt: string
   onConfirm: () => void | Promise<void>
   disabled?: boolean
+  /** « danger » pour une action destructive (par défaut), « primary » pour une action qui engage sans détruire. */
+  tone?: 'danger' | 'primary'
 }) {
   const { t } = useTranslation()
   const [asking, setAsking] = useState(false)
@@ -40,7 +43,7 @@ export function ConfirmButton({
 
   if (!asking) {
     return (
-      <button ref={trigger} type="button" className="btn btn-danger" aria-label={label} disabled={disabled} onClick={() => setAsking(true)}>
+      <button ref={trigger} type="button" className={tone === 'danger' ? 'btn btn-danger' : 'btn'} aria-label={label} disabled={disabled} onClick={() => setAsking(true)}>
         {visibleLabel}
       </button>
     )
@@ -66,7 +69,7 @@ export function ConfirmButton({
       }}
     >
       <span>{prompt}</span>
-      <button ref={confirm} type="button" className="btn btn-danger" disabled={pending} onClick={() => void run()}>
+      <button ref={confirm} type="button" className={tone === 'danger' ? 'btn btn-danger' : 'btn'} disabled={pending} onClick={() => void run()}>
         {t('admin.common.confirm')}
       </button>
       <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => setAsking(false)}>

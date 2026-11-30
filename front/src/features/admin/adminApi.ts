@@ -3,10 +3,13 @@ import type {
   AdminGame,
   AdminGamePage,
   AdminOffer,
+  AdminOrder,
+  AdminOrderPage,
   GameInput,
   GameStatus,
   GenreOption,
   OfferInput,
+  OrderStatusFilter,
   Platform,
   Publisher,
 } from './types'
@@ -119,4 +122,32 @@ export function createOffer(
 /** La version lue avec l'offre est rendue : si un collègue est passé avant, l'API répond 409. */
 export function updateOffer(offerId: string, input: OfferInput, version: number, options: Options = {}): Promise<AdminOffer> {
   return apiRequest<AdminOffer>(`admin/offres/${id(offerId)}`, { method: 'PUT', body: { ...input, version }, ...options })
+}
+
+// --- Commandes (F-10) -------------------------------------------------------------------------------
+
+export function fetchAdminOrders(
+  criteria: { q: string; statut: OrderStatusFilter; page: number },
+  options: Options = {},
+): Promise<AdminOrderPage> {
+  const params = new URLSearchParams()
+  if (criteria.statut !== 'tous') params.set('statut', criteria.statut)
+  if (criteria.q.trim() !== '') params.set('q', criteria.q.trim())
+  if (criteria.page > 1) params.set('page', String(criteria.page))
+  const query = params.toString()
+  return apiRequest<AdminOrderPage>(`admin/commandes${query === '' ? '' : `?${query}`}`, options)
+}
+
+export function fetchAdminOrder(reference: string, options: Options = {}): Promise<AdminOrder> {
+  return apiRequest<AdminOrder>(`admin/commandes/${id(reference)}`, options)
+}
+
+/** File « à vérifier » : la commande devient payée, ses clés vendues et révélables par le client. */
+export function approveOrder(reference: string, options: Options = {}): Promise<AdminOrder> {
+  return apiRequest<AdminOrder>(`admin/commandes/${id(reference)}/validation`, { method: 'POST', ...options })
+}
+
+/** File « à vérifier » : la commande est remboursée, ses clés reviennent en stock. */
+export function rejectOrder(reference: string, options: Options = {}): Promise<AdminOrder> {
+  return apiRequest<AdminOrder>(`admin/commandes/${id(reference)}/refus`, { method: 'POST', ...options })
 }

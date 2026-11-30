@@ -40,10 +40,18 @@ export function SecondFactorStep({
     titleRef.current?.focus()
   }, [mode, confirmation])
 
+  // UN seul enrôlement par jeton : chaque appel crée un nouveau secret et remplace le précédent en base. Si l'effet est rejoué
+  // (React StrictMode en développement, remontage), un second appel ferait afficher un QR code qui n'est plus le secret
+  // enregistré, et tous les codes seraient refusés. La requête est donc mémorisée et réutilisée pour le même jeton.
+  const enrolmentRequest = useRef<{ token: string; request: Promise<EnrolmentPayload> } | null>(null)
+
   useEffect(() => {
     if (mode !== 'enrolment') return
     let cancelled = false
-    startEnrolment(token).then(
+    if (enrolmentRequest.current?.token !== token) {
+      enrolmentRequest.current = { token, request: startEnrolment(token) }
+    }
+    enrolmentRequest.current.request.then(
       (data) => {
         if (!cancelled) setEnrolment(data)
       },

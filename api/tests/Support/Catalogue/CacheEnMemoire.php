@@ -17,6 +17,8 @@ final class CacheEnMemoire implements CatalogueCache
     /** @var array<string, array<mixed>> */
     public array $entrees = [];
     public int $version = 0;
+    /** @var list<string> jeux invalidés, dans l'ordre */
+    public array $jeuxInvalides = [];
 
     public function fiche(string $slug, Langue $langue): ?JeuFiche
     {
@@ -56,6 +58,7 @@ final class CacheEnMemoire implements CatalogueCache
 
     public function invaliderJeu(string $slug): void
     {
+        $this->jeuxInvalides[] = $slug;
         foreach (Langue::cases() as $langue) {
             unset($this->entrees['jeu:'.$slug.':'.$langue->value]);
         }

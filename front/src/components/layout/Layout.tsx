@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { CATALOGUE_PERMISSION } from '../../features/admin/types'
+import { hasBackOffice } from '../../features/admin/backOffice'
 import { useAuth } from '../../features/auth/useAuth'
 import { LanguageSwitcher } from './LanguageSwitcher'
 
@@ -21,7 +21,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label={t('header.mainNav')} className="main-nav">
           <Link to="/catalogue">{t('header.catalogue')}</Link>
-          {status === 'authenticated' && user?.permissions.includes(CATALOGUE_PERMISSION) ? (
+          {status === 'authenticated' && hasBackOffice(user?.permissions) ? (
             <Link to="/admin">{t('header.admin')}</Link>
           ) : null}
         </nav>

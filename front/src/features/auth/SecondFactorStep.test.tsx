@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { StrictMode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
@@ -179,6 +180,21 @@ describe('étape « enrôlement »', () => {
     expect(screen.getByLabelText('Clé de configuration')).toHaveTextContent('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP')
     const appel = fn.mock.calls.find(([url]) => url === '/api/connexion/a2f/enrolement')
     expect(auth(appel?.[1] ?? {})).toBe('Bearer jeton-enrol')
+  })
+
+  it('ne démarre qu’UN enrôlement même si l’effet est rejoué (StrictMode) : le QR code affiché est le secret enregistré', async () => {
+    const fn = stubFetch(routes)
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={['/connexion']}>
+          <App />
+        </MemoryRouter>
+      </StrictMode>,
+    )
+    await passwordStep('a2f_enrolement')
+    await screen.findByRole('img', { name: /QR code à scanner/ })
+
+    expect(fn.mock.calls.filter(([url]) => url === '/api/connexion/a2f/enrolement')).toHaveLength(1)
   })
 
   it('le secret n’est jamais écrit dans un stockage du navigateur ni dans l’URL', async () => {

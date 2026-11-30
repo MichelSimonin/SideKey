@@ -68,3 +68,46 @@ export const CATALOGUE_PERMISSION = 'gerer_catalogue'
 /** Contraintes de l'image de jaquette, reflets de ValidationJaquette côté API (qui reste seule juge). */
 export const COVER_MAX_BYTES = 512 * 1024
 export const COVER_TYPE = 'image/webp'
+
+// --- Back-office des commandes (F-10) ---------------------------------------------------------------
+
+/** Permissions du back-office des commandes (matrice RBAC, CDC §11.5). Masquent l'interface ; l'API seule autorise. */
+export const ORDERS_PERMISSION = 'consulter_commandes'
+export const REVIEW_PERMISSION = 'valider_commande_suspecte'
+
+export const ORDER_STATUSES = ['EN_ATTENTE_PAIEMENT', 'A_VERIFIER', 'PAYEE', 'EXPIREE', 'ANNULEE', 'REMBOURSEE'] as const
+export type OrderStatus = (typeof ORDER_STATUSES)[number]
+export type OrderStatusFilter = 'tous' | OrderStatus
+
+export type AdminOrderRow = {
+  reference: string
+  statut: OrderStatus
+  /** Montant TTC en chaîne décimale, calculé par l'API. */
+  total: string
+  articles: number
+  client: string
+  creeeLe: string
+}
+
+export type AdminOrderPage = { commandes: AdminOrderRow[]; total: number; page: number; nombrePages: number; aVerifier: number }
+
+/** Détail d'une commande : jamais de clé de licence (des nombres de clés) ni de carte au-delà des 4 derniers chiffres. */
+export type AdminOrder = {
+  reference: string
+  statut: OrderStatus
+  total: string
+  creeeLe: string
+  payeeLe: string | null
+  client: { email: string; compteCreeLe: string; commandesPrecedentes: number }
+  lignes: Array<{
+    titre: string
+    plateforme: string
+    quantite: number
+    prixUnitaire: string
+    sousTotal: string
+    clesReservees: number
+    clesVendues: number
+  }>
+  paiements: Array<{ statut: string; codeRetour: string | null; derniersChiffres: string | null; creeLe: string }>
+  historique: Array<{ ancienStatut: OrderStatus | null; nouveauStatut: OrderStatus; auteur: string | null; le: string }>
+}

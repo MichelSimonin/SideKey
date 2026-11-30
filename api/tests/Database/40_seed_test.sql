@@ -38,11 +38,26 @@ BEGIN
                        'montant de chaque commande = somme de ses lignes');
     PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM ligne_commande l WHERE l.quantite <>
                          (SELECT count(*) FROM cle_licence k WHERE k.ligne_commande_id = l.id)
-                         AND l.commande_id IN (SELECT id FROM commande WHERE statut IN ('PAYEE','REMBOURSEE','EN_ATTENTE_PAIEMENT','A_VERIFIER'))),
-                       'une clé par unité commandée pour les commandes payées, remboursées ou réservées');
+                         AND l.commande_id IN (SELECT id FROM commande WHERE statut IN ('PAYEE','REMBOURSEE','EN_ATTENTE_PAIEMENT','A_VERIFIER'))
+                         AND NOT EXISTS (SELECT 1 FROM paiement p WHERE p.commande_id = l.commande_id AND p.statut = 'REMBOURSE')),
+                       'une clé par unité commandée pour les commandes payées, remboursées après paiement ou réservées');
+    PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM cle_licence k JOIN ligne_commande l ON l.id = k.ligne_commande_id
+                         JOIN paiement p ON p.commande_id = l.commande_id AND p.statut = 'REMBOURSE'),
+                       'commande refusée par le back-office : ses clés sont remises en stock (F-10)');
     PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM cle_licence WHERE statut = 'VENDUE' AND revelee_le IS NULL), 'toute clé vendue a été révélée');
     PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM commande c WHERE statut IN ('PAYEE','REMBOURSEE') AND NOT EXISTS
-                         (SELECT 1 FROM paiement p WHERE p.commande_id = c.id AND p.statut = 'ACCEPTE')), 'toute commande payée a un paiement accepté');
+                         (SELECT 1 FROM paiement p WHERE p.commande_id = c.id AND p.statut IN ('ACCEPTE', 'REMBOURSE'))), 'toute commande payée a un paiement accepté (ou remboursé)');
+    PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM commande c WHERE statut = 'A_VERIFIER' AND NOT EXISTS
+                         (SELECT 1 FROM paiement p WHERE p.commande_id = c.id AND p.statut = 'ACCEPTE')), 'toute commande à vérifier a un paiement accepté (F-07)');
+    PERFORM pg_temp.ok((SELECT count(*) FROM commande c JOIN utilisateur u ON u.id = c.utilisateur_id WHERE c.statut = 'A_VERIFIER'
+                          AND ((u.cree_le > c.cree_le - interval '24 hours' AND c.montant_total > 150) OR c.montant_total > 200)) = 4,
+                       '4 commandes à vérifier, chacune justifiée par une règle de RG-14 (F-10)');
+    PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM commande c JOIN utilisateur u ON u.id = c.utilisateur_id WHERE NOT u.email_verifie),
+                       'aucune commande d''un compte à e-mail non vérifié (RG-10)');
+    PERFORM pg_temp.ok((SELECT count(*) FROM journal_audit WHERE action IN ('COMMANDE_VALIDEE', 'COMMANDE_REMBOURSEE')) = 2
+                       AND (SELECT count(*) FROM commande_historique h JOIN utilisateur_role r ON r.utilisateur_id = h.auteur_id AND r.role_code = 'ADMIN'
+                             WHERE h.ancien_statut = 'A_VERIFIER') = 2,
+                       'une validation et un refus par l''administrateur, tracés dans le journal et l''historique (F-10)');
     PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM commande c WHERE NOT EXISTS (SELECT 1 FROM commande_historique h WHERE h.commande_id = c.id)), 'toute commande a un historique');
     PERFORM pg_temp.ok(NOT EXISTS (SELECT 1 FROM utilisateur WHERE mot_de_passe_hash NOT LIKE '$2y$12$%'), 'mots de passe stockés en bcrypt (jamais en clair)');
     PERFORM pg_temp.ok((SELECT count(*) FROM v_ventes_jour) > 0, 'la vue de ventes renvoie des lignes');
