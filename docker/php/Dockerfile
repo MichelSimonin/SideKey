@@ -1,5 +1,5 @@
 # Image PHP-FPM de développement pour l'API Symfony
-FROM php:8.4-fpm-alpine
+FROM php:8.6-fpm-alpine
 
 # Installeur d'extensions PHP (gère les dépendances système de chaque extension)
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
