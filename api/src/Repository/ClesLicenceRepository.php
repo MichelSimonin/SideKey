@@ -68,6 +68,7 @@ final class ClesLicenceRepository implements ClesLicence
             $lignesParEmpreinte[bin2hex($cle->empreinte)] = $cle->ligne;
         }
 
+        // nosemgrep: sidekey-sql-concatenation (seuls des marqueurs « (:c1, :e1, … » générés par le code sont assemblés ; aucune valeur)
         $inserees = $this->connexion->transactional(fn (Connection $c): array => $c->fetchFirstColumn(
             'INSERT INTO cle_licence (cle_chiffree, empreinte, suffixe, offre_id, import_cles_id) VALUES '
             .implode(', ', $valeurs)
@@ -76,7 +77,7 @@ final class ClesLicenceRepository implements ClesLicence
             $types,
         ));
 
-        return array_values(array_map(static fn (mixed $hex): int => $lignesParEmpreinte[(string) $hex], $inserees));
+        return array_map(static fn (mixed $hex): int => $lignesParEmpreinte[(string) $hex], $inserees);
     }
 
     public function cloreImport(RapportImport $rapport): void

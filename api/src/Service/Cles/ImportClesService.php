@@ -114,7 +114,8 @@ final class ImportClesService
             throw new ImportClesInvalideException('error.import_encodage');
         }
         $lignes = [];
-        foreach (preg_split('/\r\n|\n|\r/', $contenu) ?: [] as $index => $ligne) {
+        $morceaux = preg_split('/\r\n|\n|\r/', $contenu);
+        foreach (false === $morceaux ? [] : $morceaux as $index => $ligne) {
             if ('' === trim($ligne)) {
                 continue;
             }
@@ -137,7 +138,7 @@ final class ImportClesService
     {
         $colonnes = str_getcsv($ligne, str_contains($ligne, ';') ? ';' : ',', '"', '');
 
-        return (string) ($colonnes[0] ?? '');
+        return $colonnes[0] ?? '';
     }
 
     /** Nom de fichier affichable : sans chemin ni caractère de contrôle, 255 caractères au plus. */

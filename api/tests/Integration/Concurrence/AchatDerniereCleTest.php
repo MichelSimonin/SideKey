@@ -84,6 +84,7 @@ final class AchatDerniereCleTest extends ClesWebTestCase
         $barriere->executeStatement('SELECT pg_advisory_lock(CAST(:v AS bigint))', ['v' => $verrou]);
 
         $processus = [];
+        $tubes = [];
         $paniers = [];
         for ($i = 0; $i < self::ACHETEURS; ++$i) {
             $acheteur = $this->creerAcheteur()['id'];
@@ -96,6 +97,7 @@ final class AchatDerniereCleTest extends ClesWebTestCase
                 [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
                 $tubes[$i],
             );
+            self::assertIsResource($processus[$i], 'processus acheteur démarré');
         }
 
         // Tous les acheteurs attendent devant la barrière, puis elle s'ouvre
@@ -111,6 +113,7 @@ final class AchatDerniereCleTest extends ClesWebTestCase
         foreach ($processus as $i => $p) {
             $sortie = (string) stream_get_contents($tubes[$i][1]);
             $erreurs = (string) stream_get_contents($tubes[$i][2]);
+            \assert(\is_resource($p));
             proc_close($p);
             $resultat = json_decode($sortie, true);
             self::assertIsArray($resultat, "acheteur $i : sortie inattendue : $sortie $erreurs");
@@ -122,10 +125,10 @@ final class AchatDerniereCleTest extends ClesWebTestCase
         }
 
         $comptes = array_count_values($resultats);
-        self::assertSame(1, $comptes['commande'] ?? 0, 'une seule vente : '.json_encode($comptes));
+        self::assertSame(1, $comptes['commande'] ?? 0, 'une seule vente : '.(string) json_encode($comptes));
         // Les perdants ont été refusés soit à la réservation (SK001), soit plus tôt, en relisant leur panier
         // après la vente (stock 0 : panier modifié). Aucun autre motif n'est admis.
-        self::assertSame([], array_diff(array_keys($comptes), ['commande', 'StockInsuffisantException', 'PanierModifieException']), json_encode($comptes));
+        self::assertSame([], array_diff(array_keys($comptes), ['commande', 'StockInsuffisantException', 'PanierModifieException']), (string) json_encode($comptes));
 
         $etat = $this->connexion->fetchAssociative(
             <<<'SQL'

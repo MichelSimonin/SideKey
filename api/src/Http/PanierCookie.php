@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Panier;
+namespace App\Http;
 
+use App\Service\Panier\PanierId;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
+ * Couche HTTP (et non métier : un service ne voit jamais la requête, architecture-couches.md §1.1).
  * Identifie le panier d'un visiteur par un cookie opaque (uuid aléatoire, aucune donnée personnelle).
  * HttpOnly : illisible en JavaScript ; Secure ; SameSite=Strict : jamais envoyé par un autre site.
  * Quand l'authentification arrivera (F-03), le panier d'un client connecté sera cart:{userId}

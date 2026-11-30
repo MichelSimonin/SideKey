@@ -33,8 +33,12 @@ final class TotpOtphp implements Totp
 
     public function uriProvisionnement(string $secret, string $email): string
     {
+        if ('' === $secret) {
+            throw new \InvalidArgumentException('Secret TOTP vide.');
+        }
         $otp = Otp::createFromSecret($secret, $this->horloge);
-        $otp->setLabel(str_replace(':', '_', $email));   // le deux-points sépare émetteur et libellé dans l'URI
+        $libelle = str_replace(':', '_', $email);
+        $otp->setLabel('' === $libelle ? 'compte' : $libelle);   // le deux-points sépare émetteur et libellé dans l'URI
         $otp->setIssuer(self::EMETTEUR);
 
         return $otp->getProvisioningUri();
@@ -43,7 +47,7 @@ final class TotpOtphp implements Totp
     public function verifier(string $secret, string $code): ?int
     {
         $code = str_replace(' ', '', $code);
-        if (1 !== preg_match('/^[0-9]{'.self::CHIFFRES.'}$/', $code)) {
+        if ('' === $secret || 1 !== preg_match('/^[0-9]{'.self::CHIFFRES.'}$/', $code)) {
             return null;
         }
 

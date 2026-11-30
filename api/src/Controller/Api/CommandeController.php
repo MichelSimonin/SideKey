@@ -10,7 +10,7 @@ use App\Security\Permission;
 use App\Security\Utilisateur;
 use App\Service\Catalogue\Langue;
 use App\Service\Commande\CommandeService;
-use App\Service\Panier\PanierCookie;
+use App\Http\PanierCookie;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

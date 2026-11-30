@@ -52,19 +52,19 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
           persist-credentials: false
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962  # v2
         with:
           php-version: '8.4'
           extensions: intl, pdo_pgsql, redis, sodium, zip
           tools: composer:v2
-          coverage: none
+          coverage: pcov   # couverture de code (rapport publié plus bas) ; sans effet sur la vitesse des tests hors mesure
 
       - name: Cache Composer
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
         with:
           path: ~/.composer/cache/files
           key: composer-${{ hashFiles('api/composer.lock') }}
@@ -79,8 +79,13 @@ jobs:
       - name: Installer les dépendances
         run: composer install --no-progress --prefer-dist --no-interaction
 
-      - name: Audit de sécurité des dépendances
+      # Bloquant : tout avis connu sur une dépendance de PRODUCTION (composer audit n'a pas de seuil de sévérité)
+      - name: Audit de sécurité des dépendances (production, bloquant)
         run: composer audit --no-dev --abandoned=report
+
+      # Informatif : les outils de développement ne sont pas déployés ; un avis y est signalé sans bloquer les PR
+      - name: Audit des outils de développement (informatif)
+        run: composer audit --abandoned=report || echo "::warning::composer audit signale un avis sur une dépendance de développement"
 
       - name: Lint de la configuration
         run: |
@@ -93,8 +98,31 @@ jobs:
       - name: Base de test (schéma, fonctions, triggers et jeu d'essai)
         run: PGDATABASE=sidekey_test sh sql/bin/db-seed.sh --reset
 
-      - name: Tests PHPUnit
-        run: php bin/phpunit --testdox
+      - name: Tests PHPUnit avec couverture
+        run: >-
+          php bin/phpunit --testdox
+          --coverage-clover=coverage/clover.xml
+          --coverage-html=coverage/html
+          --coverage-text=coverage/resume.txt
+
+      # ENF-07 exige 70 % au minimum ; le seuil est à 90 % (mesure : 97 %) pour qu'une vraie régression soit refusée. Le tableau va dans le résumé du job.
+      - name: Contrôle de couverture (services et repositories ≥ 90 %)
+        run: |
+          set +e
+          php ../scripts/couverture-clover.php coverage/clover.xml 90 src/Service src/Repository > coverage/resume.md
+          statut=$?
+          { echo "### Couverture PHP (instructions couvertes)"; echo; cat coverage/resume.md; } >> "$GITHUB_STEP_SUMMARY"
+          cat coverage/resume.md
+          exit $statut
+
+      - name: Publier le rapport de couverture PHP
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: couverture-php
+          path: api/coverage
+          retention-days: 14
+          if-no-files-found: ignore
 
   front:
     name: Front (React)
@@ -104,11 +132,11 @@ jobs:
       run:
         working-directory: front
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
         with:
           node-version: '24'
           cache: npm
@@ -117,14 +145,42 @@ jobs:
       - name: Installer les dépendances
         run: npm ci --no-fund
 
-      - name: Audit de sécurité des dépendances
+      # Bloquant : faille haute ou critique sur une dépendance de production
+      - name: Audit de sécurité des dépendances (production, bloquant)
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Lint (oxlint)
+      # Informatif : outils de build et de test, non déployés
+      - name: Audit des outils de développement (informatif)
+        run: npm audit --audit-level=high || echo "::warning::npm audit signale une faille sur une dépendance de développement"
+
+      # oxlint (compatible ESLint : mêmes règles React et TypeScript, 50 à 100 fois plus rapide) ; --deny-warnings : un avertissement bloque
+      - name: Lint (oxlint, avertissements bloquants)
         run: npm run lint
 
-      - name: Tests Vitest
-        run: npm test
+      - name: Tests Vitest avec couverture
+        run: npm run test:coverage
+
+      - name: Résumé de la couverture du front
+        if: always()
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            {
+              echo "### Couverture du front (Vitest, V8)"
+              echo
+              echo "| Mesure | Couverture |"
+              echo "|---|---|"
+              jq -r '.total | to_entries[] | select(.key | IN("statements","branches","functions","lines")) | "| \(.key) | \(.value.pct) % (\(.value.covered) / \(.value.total)) |"' coverage/coverage-summary.json
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publier le rapport de couverture du front
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: couverture-front
+          path: front/coverage
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Build (vérifie aussi les types)
         run: npm run build
@@ -134,7 +190,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
           persist-credentials: false
 
@@ -164,7 +220,7 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
           persist-credentials: false
 
@@ -179,11 +235,84 @@ jobs:
       - name: Migrations sur base vide et tests SQL
         run: sh api/tests/Database/run.sh
 
+  phpstan:
+    name: Analyse statique (PHPStan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962  # v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_pgsql, redis, sodium, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('api/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Fichier .env (valeurs d'exemple, sans secret)
+        run: cp .env.example .env
+
+      - name: Installer les dépendances
+        run: composer install --no-progress --prefer-dist --no-interaction
+
+      # L'extension Symfony de PHPStan lit le conteneur compilé pour connaître le type des services
+      - name: Compiler le conteneur (pour PHPStan)
+        run: php bin/console cache:warmup --env=dev
+
+      - name: Cache de PHPStan
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        with:
+          path: api/var/cache/phpstan
+          key: phpstan-${{ hashFiles('api/composer.lock', 'api/phpstan.dist.neon') }}-${{ github.sha }}
+          restore-keys: phpstan-${{ hashFiles('api/composer.lock', 'api/phpstan.dist.neon') }}-
+
+      # Niveau 8 et règles strictes sur src/ et tests/ : une erreur bloque la PR (api/phpstan.dist.neon)
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --error-format=github
+
+  semgrep:
+    name: Analyse de sécurité (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Image épinglée par version ET par empreinte : une image modifiée en amont n'entrerait pas dans la CI
+    container:
+      image: semgrep/semgrep:1.99.0@sha256:ae27024c16f7848cdbfd49c24ed0b78b13f13b85fcd7b87c679aaa8b0c0dce98
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - name: Autoriser le dépôt dans le conteneur
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # Les règles de SideKey ont leurs propres cas de test : une règle cassée ne doit pas laisser passer du code à risque
+      - name: Tester les règles de SideKey
+        run: semgrep --test --metrics=off semgrep
+
+      # Jeux du registre (PHP, audit de sécurité) et règles de SideKey (SQL, fonctions dangereuses, couches). Toute trouvaille bloque.
+      - name: Semgrep (bloquant)
+        run: >-
+          semgrep scan --metrics=off --error
+          --config p/php --config p/security-audit --config semgrep/sidekey.yml
+          api/src api/tests front/src
+
   # Seul contrôle exigé par la protection de main : ajouter un job ici ne demande pas de modifier la règle
   ci-success:
     name: ci-success
     if: always()
-    needs: [api, front, docker, database]
+    needs: [api, phpstan, semgrep, front, docker, database]
     runs-on: ubuntu-latest
     steps:
       - name: Tous les jobs doivent réussir

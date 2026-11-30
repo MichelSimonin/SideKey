@@ -108,7 +108,7 @@ final class AuthControllerTest extends AuthWebTestCase
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
 
         // JWT RS256 : en-tête, charge et signature.
-        [$entete, $charge] = array_map(static fn (string $p): array => (array) json_decode((string) base64_decode(strtr($p, '-_', '+/')), true), \array_slice(explode('.', $etat['corps']['jetonAcces']), 0, 2));
+        [$entete, $charge] = array_map(static fn (string $p): array => (array) json_decode((string) base64_decode(strtr($p, '-_', '+/'), true), true), \array_slice(explode('.', $etat['corps']['jetonAcces']), 0, 2));
         self::assertSame('RS256', $entete['alg']);
         self::assertSame($client['id'], $charge['sub']);
         self::assertSame('access', $charge['typ']);
@@ -130,9 +130,9 @@ final class AuthControllerTest extends AuthWebTestCase
         self::assertTrue($refresh->isSecure());
         self::assertSame(Cookie::SAMESITE_STRICT, $refresh->getSameSite());
         self::assertSame('/api/token/refresh', $refresh->getPath());
-        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $refresh->getValue(), 'opaque : 256 bits aléatoires');
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', (string) $refresh->getValue(), 'opaque : 256 bits aléatoires');
         // Redis : seule l'empreinte est stockée, avec un TTL de 7 jours.
-        $cle = 'refresh:'.hash('sha256', $refresh->getValue());
+        $cle = 'refresh:'.hash('sha256', (string) $refresh->getValue());
         self::assertSame($client['id'], explode(':', (string) $this->redis->get($cle))[0]);
         self::assertEqualsWithDelta(604_800, $this->redis->ttl($cle), 10);
         self::assertSame(0, $this->redis->exists('refresh:'.$refresh->getValue()), 'jamais le jeton en clair');
@@ -262,7 +262,7 @@ final class AuthControllerTest extends AuthWebTestCase
             self::assertTrue($cookie->isCleared(), $cookie->getName());
         }
         // jwt:deny:{jti}, TTL = durée de vie restante du jeton.
-        $charge = (array) json_decode((string) base64_decode(strtr(explode('.', $jeton)[1], '-_', '+/')), true);
+        $charge = (array) json_decode((string) base64_decode(strtr(explode('.', $jeton)[1], '-_', '+/'), true), true);
         $cleRevocation = 'jwt:deny:'.$charge['jti'];
         self::assertSame(1, $this->redis->exists($cleRevocation));
         self::assertGreaterThan(0, $this->redis->ttl($cleRevocation));

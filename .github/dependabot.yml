@@ -1,0 +1,38 @@
+# Mises à jour automatiques des dépendances (T-03, OWASP A06). Dependabot ouvre une PR par mise à jour ; elle passe par la même CI
+# que les autres (audits, PHPStan, Semgrep, tests) et par la relecture de l'autre membre : rien n'est fusionné sans contrôle.
+# Le préfixe « chore(deps) » garde le titre au format Conventional Commits exigé par le contrôle pr-title.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /api
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      symfony:
+        patterns: ["symfony/*"]
+
+  - package-ecosystem: npm
+    directory: /front
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Les actions GitHub sont épinglées par empreinte de commit (le tag est un commentaire) : Dependabot met à jour les deux
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(ci)"
+
+  - package-ecosystem: docker
+    directory: /docker/php
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"

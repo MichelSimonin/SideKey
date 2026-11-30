@@ -88,7 +88,11 @@ final class PaiementRepositoryTest extends KernelTestCase
         return str_repeat($n, 64);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed>
+     */
     private function ligne(string $sql, array $params = []): array
     {
         $ligne = $this->connexion->fetchAssociative($sql, $params);
@@ -224,7 +228,8 @@ final class PaiementRepositoryTest extends KernelTestCase
         self::assertSame(0, $this->connexion->fetchOne('SELECT count(*) FROM paiement WHERE commande_id = CAST(:c AS uuid)', ['c' => $c['commande']]));
 
         $this->connexion->executeStatement("UPDATE commande SET expire_le = now() + interval '2 minutes' WHERE id = CAST(:c AS uuid)", ['c' => $c['commande']]);
-        self::assertNotNull($this->depot->ouvrir($c['reference'], $c['utilisateur'], self::cle(), 30));
+        $this->depot->ouvrir($c['reference'], $c['utilisateur'], self::cle(), 30);   // ne lève plus d'exception
+        self::assertSame(1, $this->connexion->fetchOne('SELECT count(*) FROM paiement WHERE commande_id = CAST(:c AS uuid)', ['c' => $c['commande']]));
     }
 
     public function testUneTentativeAbandonneeNeBloquePasLaCommande(): void

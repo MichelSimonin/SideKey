@@ -253,9 +253,9 @@ final class JwtAttaquesTest extends AuthWebTestCase
         }
 
         self::assertCount(1, array_unique($corps), 'falsifié, sans signature, révoqué ou expiré : même réponse');
-        self::assertStringNotContainsStringIgnoringCase('expired', $corps[0]);
-        self::assertStringNotContainsStringIgnoringCase('signature', $corps[0]);
-        self::assertStringNotContainsStringIgnoringCase('revoked', $corps[0]);
+        self::assertStringNotContainsStringIgnoringCase('expired', (string) $corps[0]);
+        self::assertStringNotContainsStringIgnoringCase('signature', (string) $corps[0]);
+        self::assertStringNotContainsStringIgnoringCase('revoked', (string) $corps[0]);
     }
 
     private function assertRefus401(): void

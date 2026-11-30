@@ -43,7 +43,7 @@ final class ApiExceptionSubscriberTest extends TestCase
         self::assertNotNull($response);
         self::assertSame(404, $response->getStatusCode());
         self::assertSame('{"message":"Resource not found."}', $response->getContent());
-        self::assertStringNotContainsString('table', (string) $response->getContent());
+        self::assertStringNotContainsString('table', $response->getContent());
     }
 
     public function testUnexpectedExceptionIsGeneric500WithCorrelationId(): void

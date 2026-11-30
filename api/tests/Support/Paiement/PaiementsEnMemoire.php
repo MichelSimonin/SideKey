@@ -84,9 +84,7 @@ final class PaiementsEnMemoire implements Paiements
         if ($this->expireDurantLAppel) {
             throw new CommandeNonPayableException();   // transaction annulée : le paiement reste EN_ATTENTE
         }
-        $this->paiements[$paiementId]['statut'] = 'ACCEPTE';
-        $this->paiements[$paiementId]['code'] = $codeRetour;
-        $this->paiements[$paiementId]['derniers'] = $derniersChiffres;
+        $this->maj($paiementId, 'ACCEPTE', $codeRetour, $derniersChiffres);
         $statut = $suspecte ? 'A_VERIFIER' : 'PAYEE';
         $this->commandes->commandes[$this->paiements[$paiementId]['reference']]['statut'] = $statut;
 
@@ -96,9 +94,12 @@ final class PaiementsEnMemoire implements Paiements
     public function terminer(string $paiementId, string $statut, string $codeRetour, ?string $derniersChiffres): void
     {
         $this->journal[] = 'terminer:'.$statut;
-        $this->paiements[$paiementId]['statut'] = $statut;
-        $this->paiements[$paiementId]['code'] = $codeRetour;
-        $this->paiements[$paiementId]['derniers'] = $derniersChiffres;
+        $this->maj($paiementId, $statut, $codeRetour, $derniersChiffres);
+    }
+
+    private function maj(string $paiementId, string $statut, ?string $codeRetour, ?string $derniersChiffres): void
+    {
+        $this->paiements[$paiementId] = ['statut' => $statut, 'code' => $codeRetour, 'derniers' => $derniersChiffres] + $this->paiements[$paiementId];
     }
 
     /** @return list<string> statuts des paiements enregistrés */

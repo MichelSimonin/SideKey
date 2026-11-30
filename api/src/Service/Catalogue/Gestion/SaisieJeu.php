@@ -72,7 +72,7 @@ final class SaisieJeu
 
         $propres = ['fr' => '', 'en' => ''];
         foreach (['fr', 'en'] as $langue) {
-            $texte = trim($descriptions[$langue] ?? '');
+            $texte = trim($descriptions[$langue]);
             $longueur = mb_strlen($texte);
             // Ni balise HTML ni caractère de contrôle (hors saut de ligne et tabulation) : le contenu est du texte.
             if ($longueur < self::DESCRIPTION_MIN || $longueur > self::DESCRIPTION_MAX || 1 === preg_match('/<[a-zA-Z\/!]|[\x00-\x08\x0B\x0C\x0E-\x1F]/', $texte)) {

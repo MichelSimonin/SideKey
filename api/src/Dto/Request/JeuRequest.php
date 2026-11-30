@@ -58,7 +58,7 @@ final class JeuRequest
             $this->editeurId,
             $this->actif,
             ['fr' => $this->descriptions->fr, 'en' => $this->descriptions->en],
-            array_values($this->genres),
+            $this->genres,
         );
     }
 }

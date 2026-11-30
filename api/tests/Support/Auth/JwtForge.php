@@ -23,7 +23,11 @@ final class JwtForge
         return $segments.'.'.self::b64($signature);
     }
 
-    /** Signé avec une paire de clés que le serveur ne connaît pas. */
+    /**
+     * Signé avec une paire de clés que le serveur ne connaît pas.
+     *
+     * @param array<string, mixed> $charge
+     */
     public static function rs256AvecAutreCle(array $charge): string
     {
         $paire = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => \OPENSSL_KEYTYPE_RSA]);
@@ -35,7 +39,11 @@ final class JwtForge
         return self::rs256($charge, $pem);
     }
 
-    /** Confusion d'algorithme : HS256 signé avec la CLÉ PUBLIQUE (connue de tous) comme secret HMAC. */
+    /**
+     * Confusion d'algorithme : HS256 signé avec la CLÉ PUBLIQUE (connue de tous) comme secret HMAC.
+     *
+     * @param array<string, mixed> $charge
+     */
     public static function hs256(array $charge, string $secret): string
     {
         $segments = self::b64(self::json(['typ' => 'JWT', 'alg' => 'HS256'])).'.'.self::b64(self::json($charge));
@@ -43,13 +51,21 @@ final class JwtForge
         return $segments.'.'.self::b64(hash_hmac('sha256', $segments, $secret, true));
     }
 
-    /** « alg: none » : aucune signature. */
+    /**
+     * « alg: none » : aucune signature.
+     *
+     * @param array<string, mixed> $charge
+     */
     public static function sansSignature(array $charge, string $alg = 'none'): string
     {
         return self::b64(self::json(['typ' => 'JWT', 'alg' => $alg])).'.'.self::b64(self::json($charge)).'.';
     }
 
-    /** Remplace la charge d'un jeton valide en gardant l'en-tête et la signature d'origine. */
+    /**
+     * Remplace la charge d'un jeton valide en gardant l'en-tête et la signature d'origine.
+     *
+     * @param array<string, mixed> $nouvelleCharge
+     */
     public static function chargeRemplacee(string $jwt, array $nouvelleCharge): string
     {
         [$entete, , $signature] = explode('.', $jwt);

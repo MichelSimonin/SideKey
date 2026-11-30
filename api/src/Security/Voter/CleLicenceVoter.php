@@ -31,7 +31,7 @@ final class CleLicenceVoter extends Voter
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
     {
         $utilisateur = $token->getUser();
-        if (!$utilisateur instanceof Utilisateur || !$subject instanceof CleRevelable) {
+        if (!$utilisateur instanceof Utilisateur || !$subject instanceof CleRevelable) {   // @phpstan-ignore instanceof.alwaysTrue (supports() ne laisse passer que CleRevelable ; la garde défensive reste)
             return false;   // refus par défaut
         }
 

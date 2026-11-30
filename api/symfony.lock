@@ -47,6 +47,9 @@
             "config/packages/lexik_jwt_authentication.yaml"
         ]
     },
+    "phpstan/phpstan": {
+        "version": "2.3.7"
+    },
     "phpunit/phpunit": {
         "version": "13.4",
         "recipe": {

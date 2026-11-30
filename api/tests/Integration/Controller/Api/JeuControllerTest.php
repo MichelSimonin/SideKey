@@ -144,7 +144,7 @@ final class JeuControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         // Une erreur sur un élément de liste est désignée « plateforme[0] » : le préfixe est le paramètre fautif.
-        $champs = array_map(static fn (string $c): string => explode('[', $c)[0], array_keys($this->json()['erreurs']));
+        $champs = array_map(static fn (int|string $c): string => explode('[', (string) $c)[0], array_keys($this->json()['erreurs']));
         self::assertContains($champ, $champs, 'l\'erreur désigne le paramètre fautif');
     }
 

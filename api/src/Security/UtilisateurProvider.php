@@ -29,6 +29,7 @@ final class UtilisateurProvider implements PayloadAwareUserProviderInterface
         return $this->charger($identifier);
     }
 
+    /** @param array<mixed> $payload */
     public function loadUserByIdentifierAndPayload(string $identifier, array $payload): UserInterface
     {
         return $this->charger($identifier, \is_string($payload['jti'] ?? null) ? $payload['jti'] : null,
