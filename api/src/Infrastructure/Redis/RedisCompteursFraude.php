@@ -49,6 +49,9 @@ final class RedisCompteursFraude implements CompteursFraude
     public function secondesDeBlocage(string $utilisateurId): ?int
     {
         $ttl = $this->redis->ttl('fraud:block:'.self::utilisateur($utilisateurId));
+        if (!\is_int($ttl)) {
+            throw new \RuntimeException('Anti-fraude : réponse Redis inattendue.');
+        }
 
         // -2 : clé absente. -1 : clé sans expiration (ne devrait pas exister) : bloqué, pour la durée normale
         return match (true) {

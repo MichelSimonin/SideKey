@@ -47,7 +47,7 @@ final class ValidationJaquette
 
         // @ : un contenu altéré fait émettre un avertissement ; on le traduit en refus propre, pas en erreur 500.
         $infos = @getimagesizefromstring($contenu);
-        if (false === $infos || 'image/webp' !== ($infos['mime'] ?? null)) {
+        if (false === $infos || 'image/webp' !== $infos['mime']) {
             throw new JaquetteInvalideException(JaquetteInvalideException::TYPE);
         }
         [$largeur, $hauteur] = $infos;

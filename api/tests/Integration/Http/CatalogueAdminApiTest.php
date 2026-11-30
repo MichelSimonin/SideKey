@@ -290,7 +290,7 @@ final class CatalogueAdminApiTest extends CatalogueAdminWebTestCase
             self::assertSame(422, $modif['statut'], 'modification, prix « '.$prix.' »');
         }
         foreach (['seuilAlerte' => -1, 'version' => 0] as $champ => $valeur) {
-            $corps = ['prix' => '10.00', 'seuilAlerte' => 1, 'actif' => true, 'version' => 1, $champ => $valeur];
+            $corps = [$champ => $valeur] + ['prix' => '10.00', 'seuilAlerte' => 1, 'actif' => true, 'version' => 1];
             self::assertSame(422, $this->api('PUT', '/api/admin/offres/'.$offre['id'], $corps)['statut'], $champ);
         }
         // Sans « version » : pas de verrouillage possible, la requête est refusée plutôt qu'acceptée en écrasant.

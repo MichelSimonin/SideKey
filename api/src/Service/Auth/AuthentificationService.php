@@ -46,7 +46,7 @@ final class AuthentificationService
         $compte = $this->comptes->parEmail(self::normaliserEmail($email));
 
         // Toujours un hachage à vérifier, même sans compte : le temps de réponse ne révèle rien.
-        $hashReference = $compte?->motDePasseHash ?? $this->hashFactice($hasher);
+        $hashReference = null === $compte ? $this->hashFactice($hasher) : $compte->motDePasseHash;
         $mdpAdmissible = mb_strlen($motDePasse) <= PolitiqueMotDePasse::LONGUEUR_MAX;
         $valide = $mdpAdmissible && $hasher->verify($hashReference, $motDePasse);
 

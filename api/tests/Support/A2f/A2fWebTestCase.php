@@ -75,7 +75,9 @@ abstract class A2fWebTestCase extends AuthWebTestCase
     /** Code TOTP tel que l'afficherait l'application, au pas courant décalé de $decalagePas. */
     protected function code(string $secret, int $decalagePas = 0): string
     {
-        return TOTP::createFromSecret($secret)->at(time() + 30 * $decalagePas);
+        self::assertNotSame('', $secret);
+
+        return TOTP::createFromSecret($secret)->at(max(0, time() + 30 * $decalagePas));
     }
 
     /** Jeton intermédiaire d'un compte déjà enrôlé (étape « code »). */

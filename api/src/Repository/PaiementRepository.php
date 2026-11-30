@@ -106,7 +106,7 @@ final class PaiementRepository implements Paiements
             if (false === $commande) {
                 throw new CommandeIntrouvableException();
             }
-            if ('EN_ATTENTE_PAIEMENT' !== $commande['statut'] || !$commande['valide']) {
+            if ('EN_ATTENTE_PAIEMENT' !== $commande['statut'] || !(bool) $commande['valide']) {
                 throw new CommandeNonPayableException();
             }
 
@@ -153,7 +153,7 @@ final class PaiementRepository implements Paiements
                     'SELECT statut, (expire_le > now()) AS valide FROM commande WHERE id = CAST(:c AS uuid) FOR UPDATE',
                     ['c' => $commandeId],
                 );
-                if (false === $commande || 'EN_ATTENTE_PAIEMENT' !== $commande['statut'] || !$commande['valide']) {
+                if (false === $commande || 'EN_ATTENTE_PAIEMENT' !== $commande['statut'] || !(bool) $commande['valide']) {
                     throw new CommandeNonPayableException();
                 }
                 // Les clés restent RESERVEE : non vendues, non révélables, jusqu'à la décision du back-office (F-10)

@@ -29,13 +29,14 @@ $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
 [, $utilisateurId, $panier, $verrou] = $argv + [null, '', '', '0'];
 $kernel = new Kernel('test', false);
 $kernel->boot();
+/** @var \Symfony\Component\DependencyInjection\ContainerInterface $conteneur */
 $conteneur = $kernel->getContainer()->get('test.service_container');
 
 $connexion = $conteneur->get(Connection::class);
 $connexion->executeStatement('SELECT pg_advisory_lock_shared(CAST(:v AS bigint))', ['v' => $verrou]);   // barrière
 $connexion->executeStatement('SELECT pg_advisory_unlock_shared(CAST(:v AS bigint))', ['v' => $verrou]);
 
-$compte = $conteneur->get(UtilisateurRepository::class)->parId($utilisateurId);
+$compte = $conteneur->get(UtilisateurRepository::class)->parId($utilisateurId) ?? throw new RuntimeException('Acheteur introuvable.');
 try {
     $commande = $conteneur->get(CommandeService::class)->passer($compte, PanierId::visiteur($panier), false, Langue::Fr);
     echo json_encode(['resultat' => 'commande', 'reference' => $commande->reference]);

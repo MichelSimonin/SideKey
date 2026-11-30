@@ -72,7 +72,7 @@ final class PolitiqueMotDePasse
      */
     private function identites(string $email, string $prenom, string $nom): array
     {
-        $parties = [mb_strstr($email, '@', true) ?: $email, $prenom, $nom];
+        $parties = [(false !== ($local = mb_strstr($email, '@', true)) && '' !== $local) ? $local : $email, $prenom, $nom];
         $identites = [];
         foreach ($parties as $partie) {
             $partie = self::normaliser($partie);

@@ -32,7 +32,7 @@ final class JeuResume
     {
         ContratCache::exiger($d, ['slug','titre','pegi','jaquette','plateformes','prixMinCentimes','disponible','noteMoyenne','nombreAvis']);
         return new self((string) $d['slug'], (string) $d['titre'], (int) $d['pegi'], null === $d['jaquette'] ? null : (string) $d['jaquette'],
-            array_map('strval', (array) $d['plateformes']), (int) $d['prixMinCentimes'], (bool) $d['disponible'],
+            array_values(array_map('strval', (array) $d['plateformes'])), (int) $d['prixMinCentimes'], (bool) $d['disponible'],
             null === $d['noteMoyenne'] ? null : (float) $d['noteMoyenne'], (int) $d['nombreAvis']);
     }
 }

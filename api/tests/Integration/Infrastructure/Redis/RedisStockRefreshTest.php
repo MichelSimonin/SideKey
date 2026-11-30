@@ -48,7 +48,6 @@ final class RedisStockRefreshTest extends KernelTestCase
         self::assertSame(\Redis::REDIS_STRING, $this->redis->type($cle), 'String (CDC §9.8)');
         self::assertSame(self::UTILISATEUR.':'.self::FAMILLE, $this->redis->get($cle));
         self::assertEqualsWithDelta(StockRefresh::TTL, $this->redis->ttl($cle), 5);
-        self::assertSame(604_800, StockRefresh::TTL, '7 jours');
         self::assertSame(\Redis::REDIS_SET, $this->redis->type('refresh:family:'.self::FAMILLE));
         self::assertEqualsWithDelta(StockRefresh::TTL, $this->redis->ttl('refresh:family:'.self::FAMILLE), 5, 'la famille expire aussi');
     }
@@ -125,7 +124,7 @@ final class RedisStockRefreshTest extends KernelTestCase
             $issues[] = $this->stock->faireTourner($this->e(1), $this->e($n))->issue;
         }
 
-        self::assertSame(1, \count(array_filter($issues, static fn (Rotation $i): bool => Rotation::Reussie === $i)));
+        self::assertCount(1, array_filter($issues, static fn (Rotation $i): bool => Rotation::Reussie === $i));
     }
 
     public function testRevoquerFamilleSupprimeTousLesJetonsActifs(): void

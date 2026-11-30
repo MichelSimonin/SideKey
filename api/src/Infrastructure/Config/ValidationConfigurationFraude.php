@@ -15,7 +15,8 @@ use Symfony\Component\HttpKernel\CacheWarmer\CacheWarmerInterface;
  */
 final class ValidationConfigurationFraude implements CacheWarmerInterface
 {
-    public function __construct(private readonly ConfigurationFraude $configuration)
+    /** @param ConfigurationFraude $configuration injecté pour FORCER sa construction (et donc ses bornes) au réchauffage du cache */
+    public function __construct(ConfigurationFraude $configuration) // @phpstan-ignore constructor.unusedParameter (l'injection est le but : construire ConfigurationFraude valide ses bornes)
     {
     }
 

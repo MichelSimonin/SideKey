@@ -162,7 +162,7 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
 
         $erreurs = [];
         foreach ($echec->getViolations() as $violation) {
-            $champ = $violation->getPropertyPath() ?: 'corps';
+            $champ = '' !== $violation->getPropertyPath() ? $violation->getPropertyPath() : 'corps';
             $erreurs[$champ] ??= (string) $violation->getMessage();
         }
 

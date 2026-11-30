@@ -38,9 +38,10 @@ final class Utilisateur implements UserInterface, PasswordAuthenticatedUserInter
         $this->roles = array_values(array_unique(array_map(static fn (string $code): string => 'ROLE_'.$code, $compte->roles)));
     }
 
+    /** @return non-empty-string */
     public function getUserIdentifier(): string
     {
-        return $this->compte->id;
+        return '' !== $this->compte->id ? $this->compte->id : throw new \LogicException('Compte sans identifiant.');
     }
 
     /** @return list<string> */

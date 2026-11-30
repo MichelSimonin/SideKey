@@ -7,7 +7,6 @@ namespace App\Tests\Unit\Infrastructure\Config;
 use App\Infrastructure\Config\ValidationConfigurationFraude;
 use App\Service\Paiement\ConfigurationFraude;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpKernel\CacheWarmer\CacheWarmerInterface;
 
 /**
  * ADR-0008 : une configuration anti-fraude dangereuse empêche le déploiement. Le réchauffage du cache (cache:warmup) instancie
@@ -20,7 +19,6 @@ final class ValidationConfigurationFraudeTest extends TestCase
     {
         $validation = new ValidationConfigurationFraude(new ConfigurationFraude(10, 3, 3600, 24, 150, 200));
 
-        self::assertInstanceOf(CacheWarmerInterface::class, $validation);
         self::assertFalse($validation->isOptional(), 'jamais ignoré, même quand les réchauffeurs optionnels sont désactivés');
         self::assertSame([], $validation->warmUp('/tmp/cache'));
     }
@@ -29,6 +27,6 @@ final class ValidationConfigurationFraudeTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        new ValidationConfigurationFraude(new ConfigurationFraude(10, 0, 3600, 24, 150, 200));
+        (static fn (): ValidationConfigurationFraude => new ValidationConfigurationFraude(new ConfigurationFraude(10, 0, 3600, 24, 150, 200)))();
     }
 }

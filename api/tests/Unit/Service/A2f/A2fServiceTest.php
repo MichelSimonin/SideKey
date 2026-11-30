@@ -196,7 +196,7 @@ final class A2fServiceTest extends TestCase
 
         $acces = EmetteurFactice::lire($session->jetonAcces);
         self::assertSame(['access', true], [$acces['type'], $acces['a2f']]);
-        self::assertSame(1, \count($this->refresh->actifs), 'un refresh est émis seulement maintenant');
+        self::assertCount(1, $this->refresh->actifs, 'un refresh est émis seulement maintenant');
         self::assertArrayHasKey(self::JTI, $this->revocation->jetons, 'le jeton intermédiaire ne sert qu\'une fois');
     }
 
@@ -471,6 +471,8 @@ final class A2fServiceTest extends TestCase
 
     private function codeAu(string $secret, int $instant): string
     {
-        return TOTP::createFromSecret($secret, $this->horloge)->at($instant);
+        self::assertNotSame('', $secret);
+
+        return TOTP::createFromSecret($secret, $this->horloge)->at(max(0, $instant));
     }
 }

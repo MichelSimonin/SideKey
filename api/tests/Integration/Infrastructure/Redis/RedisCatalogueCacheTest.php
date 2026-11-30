@@ -51,7 +51,6 @@ final class RedisCatalogueCacheTest extends KernelTestCase
 
         self::assertSame(\Redis::REDIS_STRING, $this->redis->type('cache:jeu:'.self::SLUG.':fr'), 'String JSON (CDC §9.8)');
         self::assertEqualsWithDelta(300, $this->redis->ttl('cache:jeu:'.self::SLUG.':fr'), 5);
-        self::assertSame(300, CatalogueCache::TTL, '5 minutes');
         self::assertEquals($this->fiche(), $this->cache->fiche(self::SLUG, Langue::Fr), 'aller-retour sans perte');
         self::assertNull($this->cache->fiche(self::SLUG, Langue::En), 'une entrée par langue');
     }

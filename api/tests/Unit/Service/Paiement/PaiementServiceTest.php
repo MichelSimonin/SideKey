@@ -417,7 +417,7 @@ final class PaiementServiceTest extends TestCase
         }
 
         // Moins de 30 s : le prestataire serait appelé, puis la validation échouerait APRÈS le débit
-        $this->commandes->commandes[$reference]['expire'] = $this->horloge->now()->modify('+20 seconds');
+        $this->commandes->commandes[$reference]['expire'] = \DateTimeImmutable::createFromInterface($this->horloge->now()->modify('+20 seconds'));
         try {
             $this->payer($reference);
             self::fail('Une réservation qui expire dans 20 s ne se paie pas.');
@@ -425,7 +425,7 @@ final class PaiementServiceTest extends TestCase
         }
         self::assertSame([], $this->psp->demandes);
 
-        $this->commandes->commandes[$reference]['expire'] = $this->horloge->now()->modify('+2 minutes');
+        $this->commandes->commandes[$reference]['expire'] = \DateTimeImmutable::createFromInterface($this->horloge->now()->modify('+2 minutes'));
         self::assertSame('PAYEE', $this->payer($reference)->commande->statut);
     }
 
@@ -522,6 +522,7 @@ final class PaiementServiceTest extends TestCase
         match ($panne) {
             'compteurs' => $this->compteurs->indisponible = true,
             'idempotence' => $this->idempotence->indisponible = true,
+            default => throw new \InvalidArgumentException('Panne inconnue : '.$panne),
         };
 
         try {

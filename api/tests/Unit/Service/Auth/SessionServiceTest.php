@@ -235,7 +235,7 @@ final class SessionServiceTest extends TestCase
 
         $this->service->deconnecter($acces['jti'], $this->horloge->now()->getTimestamp() + 600, $acces['famille']);
 
-        self::assertNotNull($this->service->rafraichir($b->jetonRefresh)->jetonAcces, 'l\'appareil B reste connecté');
+        self::assertNotSame('', $this->service->rafraichir($b->jetonRefresh)->jetonAcces, 'l\'appareil B reste connecté');
     }
 
     public function testJetonIntermediaireA2fEstDeTypeA2fSansRefresh(): void

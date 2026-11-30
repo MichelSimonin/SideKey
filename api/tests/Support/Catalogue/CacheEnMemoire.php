@@ -14,7 +14,7 @@ use App\Service\Catalogue\ValeursFiltres;
 /** Doublure du cache Redis : mêmes règles d'invalidation (fiche par slug, listes par version). */
 final class CacheEnMemoire implements CatalogueCache
 {
-    /** @var array<string, array<string, mixed>> */
+    /** @var array<string, array<mixed>> */
     public array $entrees = [];
     public int $version = 0;
 

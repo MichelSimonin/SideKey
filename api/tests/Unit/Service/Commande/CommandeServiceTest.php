@@ -129,7 +129,7 @@ final class CommandeServiceTest extends TestCase
 
         $commande = $this->service->passer(self::compte(), $this->panier(), true, Langue::Fr);
         self::assertSame(6998, $commande->montantCentimes);
-        self::assertTrue(array_values($this->commandes->commandes)[0]['majeur']);
+        self::assertTrue($this->commandes->commandes[$commande->reference]['majeur']);
     }
 
     public function testOffreDesactiveeEntreLePanierEtLaCommande(): void

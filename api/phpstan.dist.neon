@@ -1,0 +1,47 @@
+# Analyse statique du PHP (T-03). Bloquante en CI : `vendor/bin/phpstan analyse`.
+#
+# Niveau 8 (le niveau 9 « mixed » rejetterait chaque (string) $ligne["id"] sur un résultat DBAL, ce que la couche données fait partout)
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/phpstan/phpstan-phpunit/rules.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+        - tests
+    # Le conteneur compilé permet à PHPStan de connaître le type des services (get(), paramètres)
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    tmpDir: var/cache/phpstan
+    # Exceptions, toutes limitées aux tests et motivées (le code de production, lui, n'a aucune exception) :
+    ignoreErrors:
+        # Style PHPUnit du projet : $this->createStub() / createMock() (la règle « appel statique » voudrait self::createStub)
+        -
+            message: '#Dynamic call to static method PHPUnit.Framework.TestCase::create(Stub|Mock)#'
+            path: tests
+        # Doublure de journal à tableau passé par référence : le test lit le tableau, pas la propriété de la classe anonyme
+        -
+            message: '#Property Psr.Log.AbstractLogger@anonymous.* is never read, only written#'
+            path: tests
+        # assertInstanceOf() sert à typer les services récupérés du conteneur ; avec l'extension Symfony leur type est connu et
+        # l'assertion devient une tautologie, sans danger. Les tautologies visibles des tests écrits à la main restent corrigées.
+        -
+            message: '#will always evaluate to (true|false)#'
+            path: tests
+        -
+            message: '#Casting to string something that.s already string#'
+            path: tests
+        # La doublure CommandesEnMemoire expose ses commandes en tableau public : les tests la manipulent directement
+        -
+            message: '#Property App.Tests.Support.Commande.CommandesEnMemoire::\$commandes .* does not accept#'
+            path: tests
+        -
+            message: '#(Offset .* does not exist on array\{\}|array_values\(\) on array\{\}|to function array_values is empty)#'
+            path: tests/Unit/Service/Commande
+        # glob(), scandir() et file_get_contents() renvoient false ou une valeur : `?: []` y est le plus lisible
+        -
+            message: '#Short ternary operator is not allowed#'
+            path: tests

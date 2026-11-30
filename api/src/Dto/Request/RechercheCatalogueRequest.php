@@ -68,8 +68,8 @@ final class RechercheCatalogueRequest
     {
         return new FiltresCatalogue(
             $this->q,
-            array_values($this->plateforme),
-            array_values($this->genre),
+            $this->plateforme,
+            $this->genre,
             null === $this->prix_min ? null : self::centimes($this->prix_min),
             null === $this->prix_max ? null : self::centimes($this->prix_max),
             $this->pegi,
