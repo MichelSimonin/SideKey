@@ -8,7 +8,7 @@
 | Activité type couverte | **AT2** — Concevoir et développer une application sécurisée organisée en couches · **AT3** (partie DevOps : CI/CD) |
 | Projet | SideKey, projet de formation en binôme (MSP) |
 | Auteurs | [Michel Simonin] · [Benjamin Nativel] |
-| Version du dossier | **v1 — 24/11/2026** (première version, rédigée en cours de projet ; mises à jour le 24/11 : PR #40, vérification de la conception C-03 et décisions sur le modèle de données) |
+| Version du dossier | **v1 — 24/11/2026**, mise à jour le **30/11/2026** (première version rédigée en cours de projet ; mises à jour : conception C-03 et modèle de données le 24/11, puis à chaque feature livrée jusqu'à F-10, PR #55) |
 | Dépôt | `MichelSimonin/SideKey` sur GitHub |
 
 > **Comment lire cette version.** Le dossier est rédigé au fil du projet, comme le prévoit la définition de « terminé » du backlog. Chaque section porte un état :
@@ -43,10 +43,10 @@
 | Compétence (AT2) | Ce qui la démontre dans SideKey | Section | État |
 |---|---|---|---|
 | **C5** — Analyser les besoins et maquetter une application | 7 personas, besoins BX-01 à BX-24, user stories MoSCoW, maquettes Figma FR (EN en cours), schéma d'enchaînement, exigences RGAA, RGPD et éco-conception | §3, §5 | 🟡 |
-| **C6** — Définir l'architecture logicielle d'une application multicouche répartie | Architecture SPA ↔ API REST en couches ↔ PostgreSQL + Redis, matrice de justification de la stack, 8 ADR, diagrammes de composants et de déploiement, DICP, patrons de conception et de sécurité | §6, §7 | ✅ conception · ⏳ implémentation |
-| **C7** — Concevoir et mettre en place une base de données relationnelle | MCD (20 entités), MLD (21 tables), MPD PostgreSQL 17 ; rôles SGBD, jeu d'essai, sauvegarde et restauration | §6.4, §8.5 | ✅ conception · ✅ schéma, rôles, jeu d'essai (T-01) · ✅ PL/pgSQL (T-02) |
-| **C8** — Développer des composants d'accès aux données SQL et NoSQL | Repositories Doctrine, PL/pgSQL défensif, `FOR UPDATE SKIP LOCKED`, verrouillage optimiste, Redis (panier, réservations, jetons, limitation de débit) | §6.6, §6.7, §7.4, §8 | 🟡 PL/pgSQL et `SKIP LOCKED` (T-02), Redis (F-05, F-03, F-01), repositories DBAL dont le chiffrement des clés (F-08) et la commande transactionnelle prouvée en concurrence réelle (F-06) · ⏳ verrouillage optimiste (F-09) |
-| **AT3 (partie DevOps)** — Préparer et automatiser le déploiement | Environnement Docker de développement, CI GitHub Actions bloquante, protection de `main`, CD vers une recette dans l'UE | §4.4, §8.1 | 🟡 CI faite · ⏳ CD (T-04) |
+| **C6** — Définir l'architecture logicielle d'une application multicouche répartie | Architecture SPA ↔ API REST en couches ↔ PostgreSQL + Redis, matrice de justification de la stack, 9 ADR, diagrammes de composants et de déploiement, DICP, patrons de conception et de sécurité | §6, §7 | ✅ conception · ✅ implémentation de l'API : couches, voters (RBAC, propriété des clés), A2F, chiffrement, commande transactionnelle, paiement simulé (Strategy) et back-office (catalogue, commandes, audit) livrés · ⏳ écrans du tunnel côté front |
+| **C7** — Concevoir et mettre en place une base de données relationnelle | MCD (20 entités), MLD (21 tables), MPD PostgreSQL 17 ; rôles SGBD, jeu d'essai, sauvegarde et restauration | §6.4, §8.5, §8.10 | ✅ conception · ✅ schéma, rôles, jeu d'essai (T-01) · ✅ PL/pgSQL (T-02) |
+| **C8** — Développer des composants d'accès aux données SQL et NoSQL | Repositories Doctrine, PL/pgSQL défensif, `FOR UPDATE SKIP LOCKED`, verrouillage optimiste, Redis (panier, réservations, jetons, limitation de débit) | §6.6, §6.7, §7.4, §8 | ✅ PL/pgSQL et `SKIP LOCKED` (T-02, F-10), Redis (F-05, F-03, F-01, F-07), repositories DBAL dont le chiffrement des clés (F-08), la commande transactionnelle prouvée en concurrence réelle (F-06), le verrouillage optimiste (F-09) et la décision du back-office tracée dans la même transaction (F-10) |
+| **AT3 (partie DevOps)** — Préparer et automatiser le déploiement | Environnement Docker de développement, CI GitHub Actions bloquante, protection de `main`, CD vers une recette dans l'UE | §4.4, §8.1 | ✅ CI complète (T-03 : PHPStan, Semgrep, couverture, audits) · ⏳ CD (T-04) |
 
 ---
 
@@ -145,7 +145,16 @@ Le backlog compte **36 éléments**, importés dans GitHub Projects par un scrip
 
 Règles d'attribution du pool : le premier membre libre prend la feature la mieux classée ; une seule feature en cours par personne ; une feature en retard est réattribuée à la revue du soir ; aucune nouvelle feature après le J10.
 
-> ⏳ **À compléter par chaque candidat** : la liste des features menées personnellement, avec le lien des PR.
+**Répartition réelle au 30/11/2026** (auteur de la PR fusionnée, d'après GitHub) :
+
+| Membre | Tâches menées de bout en bout | PR |
+|---|---|---|
+| M1 — Michel Simonin | T-01 schéma, rôles SGBD, jeu d'essai, sauvegarde · F-03 authentification JWT et RBAC · F-01 catalogue et cache Redis · F-04 A2F du back-office · F-09 back-office du catalogue · F-07 paiement simulé et anti-fraude · T-03 CI complète ; conception : modèle de données, ADR, DICP (C-03), maquettes desktop FR (C-02, #40) | #38, #40, #44, #47, #48, #50, #52, #53, #54 |
+| M2 — Benjamin Nativel | T-00 CI · F-02 internationalisation · T-02 PL/pgSQL défensif · F-05 panier et réservation · F-08 clés de licence · F-06 commande et concurrence · F-10 back-office des commandes et journal d'audit ; conception : inventaire des écrans, enchaînement et premières maquettes desktop (C-02, #39), décisions du modèle de données, première version du dossier (L-03) | #37, #39, #41, #42, #43, #45, #46, #49, #51, #55 |
+
+Toutes les features prioritaires (S2) sont livrées. Reste attribué : M2 → T-04 (déploiement continu, partie code prête sur sa branche). Le pool (P-01 à P-13, dont les écrans du tunnel et l'écran du journal d'audit P-11) se répartit selon les règles ci-dessus.
+
+> ⏳ **À compléter par chaque candidat** : dans son propre dossier, mettre en avant ses features (ci-dessus) et ce qu'il en défendra seul à l'oral.
 
 ### 4.4 Conventions Git et protection de `main` ✅
 
@@ -171,7 +180,22 @@ Règles d'attribution du pool : le premier membre libre prend la feature la mieu
 | #47 | Authentification JWT, jeton de rafraîchissement rotatif et RBAC | F-03 (#9, fermée) |
 | #48 | Catalogue, recherche, filtres et cache Redis | F-01 (#12, fermée) |
 | #49 | Clés de licence : import CSV, chiffrement AES-256-GCM, empreinte HMAC, révélation journalisée | F-08 (#13, fermée) |
-| (en cours) | Commande transactionnelle : réservation des clés, annulation, historique, test de concurrence sur la dernière clé | F-06 (#15) |
+| #50 | A2F TOTP obligatoire pour le back-office : seconde étape de connexion, enrôlement par QR code, codes de secours ; mise à jour de sécurité de Symfony | F-04 (#10, fermée) |
+| #51 | Commande transactionnelle : réservation des clés, annulation, historique, test de concurrence sur la dernière clé | F-06 (#15, fermée) |
+| #52 | Back-office du catalogue : jeux, éditeurs, plateformes, offres à verrouillage optimiste, jaquettes WebP | F-09 (fermée) |
+| #53 | Paiement simulé (Strategy), idempotence, anti-fraude « Équilibré » (RG-14) | F-07 (fermée) |
+| #54 | CI complète : PHPStan niveau 8, Semgrep, couverture à seuil bloquant, audits | T-03 (#14, fermée) |
+| #55 | Back-office des commandes : file « à vérifier », validation ou refus avec remboursement, journal d'audit consultable ; correctif de l'enrôlement A2F | F-10 (fermée) |
+
+**Avancement par jour** (dates de fusion des PR) :
+
+| Jour | Fusionné | Résultat visible |
+|---|---|---|
+| 23/11 | #37 CI, #38 modèle de données et ADR, #39 écrans et enchaînement | Socle et conception |
+| 24/11 | #40 maquettes desktop, #41 dossier v1, #42 modèle de données, #43 i18n, #44 base de données | Base PostgreSQL complète, interface bilingue |
+| 25/11 | #45 PL/pgSQL, #46 panier, #47 authentification, #48 catalogue | Catalogue, panier et connexion utilisables par l'API |
+| 26/11 | #49 clés de licence, #50 A2F, #51 commande, #52 back-office catalogue, #53 paiement | Tunnel complet par l'API : catalogue → panier → commande → paiement → clé |
+| 30/11 | #54 CI complète, #55 back-office des commandes | Qualité outillée (analyse statique, couverture) ; file « à vérifier » traitée par l'administrateur |
 
 > ⏳ Les comptes rendus quotidiens (`docs/cr/AAAA-MM-JJ.md`) prévus au CDC §16.1 ne sont pas encore tenus : à démarrer pour alimenter ce paragraphe.
 
@@ -210,6 +234,8 @@ Diagrammes : [cas d'utilisation global](../uml/exports/uc-global.svg), [front-of
 - ✅ **Réalisés dans le front** : **E02** catalogue (`/catalogue`) et **E03** fiche jeu (`/jeux/:slug`), F-01, `front/src/features/catalogue/`. E02 : grille paginée par 20, filtres plateforme / genre / prix / PEGI / recherche / tri regroupés en `fieldset` + `legend`, **critères reflétés dans l'URL** (lien partageable, bouton « précédent »), nombre de résultats annoncé dans une région `aria-live`, message explicite si aucun résultat, pagination en vrais liens. E03 : jaquette, description FR / EN, éditeur, **PEGI écrit en texte**, offres par plateforme avec prix et **stock en toutes lettres** (« 12 clés disponibles »), note moyenne, ajout au panier (API F-05). FR et EN complets.
 
 - ✅ **Réalisé dans le front** : **E12** « Jeux et offres » (F-09), `front/src/features/admin/` ; routes `/admin/jeux`, `/admin/jeux/nouveau`, `/admin/jeux/:id`, `/admin/editeurs` et `/admin/plateformes`. La liste des jeux (inactifs compris) est un **tableau avec légende et en-têtes de colonnes**, recherche et statut reflétés dans l'URL, pagination en vrais liens. Le formulaire du jeu porte les descriptions **FR et EN**, les genres dans un `fieldset` + `legend`, et relie les erreurs de l'API (422) à leurs champs dans une alerte qui reçoit le focus. **Jaquette** : sélecteur limité au WebP, contraintes écrites dans l'aide du champ, refus immédiat d'un autre type ou d'un fichier trop lourd. **Offres** : tableau par plateforme, prix affiché sans calcul, et, si un collègue a enregistré avant, un **message de conflit explicite (409)** « Offre modifiée par un collègue » avec l'action proposée **« Recharger l'offre »**, la saisie en cours restant visible. La suppression et la désactivation se font **en deux temps** (question posée, focus déplacé sur « Confirmer », Échap annule) plutôt que par une boîte de dialogue du navigateur. Le lien « Administration » n'apparaît qu'avec la permission ; la garde du front **masque** l'interface sans rien autoriser (l'API répond 403). FR et EN complets.
+
+- ✅ **Réalisé dans le front** : **E14** « Commandes et file « à vérifier » » (F-10), `front/src/features/admin/` ; routes `/admin/commandes` et `/admin/commandes/:reference`. Liste en **tableau avec légende**, recherche par début de référence et filtre de statut dans un formulaire de recherche étiqueté, reflétés dans l'URL ; le nombre de commandes « à vérifier » est annoncé en tête, et ce filtre trie les plus anciennes d'abord (premier arrivé, premier traité), statut écrit en texte dans un badge (pas seulement une couleur). Détail : client, lignes, paiement (quatre derniers chiffres seuls), **historique des statuts** avec auteur, et, pour l'administrateur, « Valider » et « Refuser et rembourser » **confirmés en deux temps**, la question rappelant l'effet (« clés livrées au client » ou « remboursée, clés remises en stock »). Le gestionnaire voit la même page **en lecture seule** : les boutons n'existent pas pour lui (l'API répondrait 403). La navigation du back-office n'affiche que les entrées permises par les droits de la session. FR et EN complets.
 
 > ⏳ Insérer ici les captures des écrans clés (E02 catalogue, E03 fiche jeu, E07 paiement, E14 commandes à vérifier) exportées de Figma.
 
@@ -250,7 +276,7 @@ Diagrammes : [cas d'utilisation global](../uml/exports/uc-global.svg), [front-of
 | Conteneurs | Docker Compose | BX-21, BX-23 | Installation locale |
 | CI/CD | GitHub Actions | BX-22, BX-23 | GitLab CI |
 
-Chaque décision structurante est tracée dans un **ADR** (contexte, options étudiées, décision, conséquences) : [index des 8 ADR](../adr/README.md).
+Chaque décision structurante est tracée dans un **ADR** (contexte, options étudiées, décision, conséquences) : [index des 9 ADR](../adr/README.md) (l'ADR-0009, ajouté par T-03, justifie les outils de la CI complète).
 
 ### 6.2 Architecture en couches ✅
 
@@ -279,7 +305,7 @@ Chaque couche ne dépend que de la couche inférieure ; les règles de dépendan
 - **MCD** de 20 entités et 26 associations, **MLD** de 21 tables, **MPD** PostgreSQL 17 avec types, contraintes, index partiels et triggers : [modèle de données commenté](../architecture/modele-donnees.md), [MCD](../uml/exports/mcd.svg), [MLD](../uml/exports/mld.svg), [MPD](../uml/exports/mpd.svg).
 - **Contraintes clés** : empreinte HMAC unique par clé, une seule offre active par couple jeu × plateforme (index unique partiel), `CHECK (quantite BETWEEN 1 AND 10)`, colonne `version` pour le verrouillage optimiste.
 - **Comptes SGBD à moindre privilège** : `sk_owner` (migrations), `sk_app` (API, sans `DELETE` sur les clés, commandes, paiements et audit), `sk_reporting` (lecture de vues sans données personnelles), `sk_backup`.
-- **Objets PL/pgSQL défensifs** (T-02) : `fn_reserver_cles`, `fn_valider_commande` (idempotente), `fn_liberer_reservations_expirees` ; triggers de transitions de statut (§6.4 du CDC), d'historique, de protection des clés vendues et d'immuabilité du journal d'audit et de l'historique. Paramètres vérifiés, `SECURITY INVOKER`, `search_path` figé, `EXECUTE` pour `sk_app` seulement, codes d'erreur `SK001` à `SK005` traduits en HTTP 409 par l'API ([modèle de données §4.4](../architecture/modele-donnees.md), extrait §8.5).
+- **Objets PL/pgSQL défensifs** (T-02) : `fn_reserver_cles`, `fn_valider_commande` (idempotente), `fn_liberer_reservations_expirees`, `fn_annuler_commande` (F-06), `fn_refuser_commande` (F-10 : clés remises en stock, paiement `REMBOURSE`, commande `REMBOURSEE`, d'un bloc) ; triggers de transitions de statut (§6.4 du CDC), d'historique, de protection des clés vendues et d'immuabilité du journal d'audit et de l'historique. Paramètres vérifiés, `SECURITY INVOKER`, `search_path` figé, `EXECUTE` pour `sk_app` seulement, codes d'erreur `SK001` à `SK005` traduits en HTTP 409 par l'API ([modèle de données §4.4](../architecture/modele-donnees.md), extrait §8.5).
 - **Jeu d'essai** (T-01) : 40 jeux FR / EN, 60 offres, 500 clés dans tous les états, 20 utilisateurs de tous rôles, commandes dans chaque statut ; sauvegarde `pg_dump -Fc` et restauration `pg_restore --clean`.
 
 - **Preuves automatisées** (job CI « database ») : migrations sur base vide, tests SQL des contraintes, des droits, des fonctions et des triggers (cas d'erreur et cas nominaux), sauvegarde puis restauration comparée table par table, scénario de concurrence à deux sessions, annulation complète des migrations.
@@ -309,7 +335,7 @@ Aucune de ces décisions ne change la structure des tables : T-01 peut démarrer
 
 Les points de la définition de terminé liés au code (tests, FR / EN, validation par couche, déploiement en recette) ne s'appliquent pas à un ticket de conception.
 
-### 6.6 NoSQL : Redis ✅ conception · 🟡 implémentation (panier et réservation : F-05 ; jetons, révocation, débit : F-03)
+### 6.6 NoSQL : Redis ✅ conception · ✅ implémentation (F-05, F-03, F-01, F-04, F-06, F-07)
 
 | Usage | Clé | TTL |
 |---|---|---|
@@ -330,6 +356,10 @@ Principe : **aucune donnée de référence dans Redis** ; sa perte coûte des pa
 - **Visiteur** : panier identifié par un cookie opaque (uuid aléatoire), `HttpOnly`, `Secure`, `SameSite=Strict` ; une valeur forgée est ignorée et ne peut pas désigner une autre clé Redis.
 - **Réservation** : minuteur `resa:{commandeId}` aligné sur l'échéance de la commande ; l'expiration réelle reste en base, appliquée chaque minute par une tâche planifiée (Symfony Scheduler, service `worker`) qui appelle `fn_liberer_reservations_expirees`.
 - **Tests** : composant Redis contre un vrai serveur (TTL, expiration réelle, transaction), accès SQL sur la base de test, API de bout en bout ; PostgreSQL et Redis tournent dans la CI.
+
+**Réalisé (F-06)** :
+- **Minuteur de commande** : `resa:{commandeId}` est posé **après** le `COMMIT` de la commande, avec l'échéance de la base ; il donne les secondes restantes au client et il est supprimé à l'annulation. Si Redis ne répond pas, la commande reste valable et l'échéance en base fait foi : Redis ne décide jamais d'une vente.
+- **Panier vidé et cache invalidé** après validation (stock modifié), pour que le catalogue n'affiche pas une clé déjà réservée.
 
 **Réalisé (F-04)** :
 - **Code TOTP à usage unique** (`RedisUsageUniqueTotp`) : `a2f:used:{userId}:{pas}` posé avec `SET NX EX 120` : le contrôle et l'écriture sont un seul ordre atomique, donc deux requêtes simultanées avec le même code ne passent pas toutes deux. 120 s couvrent la fenêtre de ±1 pas (90 s).
@@ -463,7 +493,7 @@ Choix du binôme, justifié : la compétence évaluée porte sur la conception e
 - **Audit** : paiement accepté, refusé, client bloqué, commande à vérifier, paiement à rembourser (jamais de donnée de carte).
 - Diagramme de séquence mis à jour : [seq-paiement](../uml/exports/seq-paiement.svg).
 
-**Écarts assumés avec l'ADR-0008** : le contrôle du plafond se fait au moment du paiement et non à la création de la commande ; l'idempotence est durable en base (un rejeu après 24 h renvoie encore la même réponse au lieu d'être traité comme un nouveau paiement) ; le compteur d'échecs a pour fenêtre la durée du blocage ; l'e-mail de confirmation (US-33) et la file « à vérifier » du back-office (F-10) ne sont pas encore branchés ; le prestataire simulé ne débite rien, une réservation expirée pendant l'appel est donc tracée « à rembourser » sans opération de remboursement.
+**Écarts assumés avec l'ADR-0008** : le contrôle du plafond se fait au moment du paiement et non à la création de la commande ; l'idempotence est durable en base (un rejeu après 24 h renvoie encore la même réponse au lieu d'être traité comme un nouveau paiement) ; le compteur d'échecs a pour fenêtre la durée du blocage ; l'e-mail de confirmation (US-33) n'est pas encore branché (la file « à vérifier » l'est depuis F-10, §7.7) ; le prestataire simulé ne débite rien, une réservation expirée pendant l'appel est donc tracée « à rembourser » sans opération de remboursement.
 
 ---
 
@@ -487,11 +517,27 @@ Le back-office écrit dans les données que tous les visiteurs lisent : une fail
 
 **Limites assumées** : sans extension de traitement d'image (GD, Imagick), l'image n'est **pas ré-encodée** : ses métadonnées éventuelles sont conservées, et le serveur ne **décode** jamais l'image (il lit l'en-tête), ce qui l'exclut du périmètre des failles de décodage de libwebp (§10). Pas d'analyse antivirus. Le code de plateforme est immuable après création.
 
+### 7.7 Back-office des commandes et journal d'audit ✅ (F-10)
+
+La file « à vérifier » est l'endroit où un humain tranche ce que l'anti-fraude (RG-14) a laissé en suspens : une décision y engage de l'argent (remboursement) et des clés. Elle doit donc être réservée, unique et imputable.
+
+| Menace | Parade | Preuve |
+|---|---|---|
+| Décision prise par un rôle qui n'y a pas droit (A01) | Deux permissions distinctes : `consulter_commandes` (GESTIONNAIRE, ADMIN) pour lire, `valider_commande_suspecte` (ADMIN seul) pour décider ; revendication `a2f` exigée par le voter pour les deux ; journal d'audit consultable par l'ADMIN seul (`gerer_roles_et_audit`) | Matrice par HTTP : visiteur 401, client et modérateur 403, gestionnaire 403 sur la décision, administrateur sans second facteur 403 |
+| Double décision (deux administrateurs, double clic) | Une transaction READ COMMITTED : verrou `FOR UPDATE` de la commande, contrôle du statut **sous verrou**, puis `fn_valider_commande` ou `fn_refuser_commande` ; le second reçoit un 409 `commande_non_a_verifier` | `testUneCommandeDejaTraiteeNeSeDecidePlusDeuxFois` ; tests SQL de `fn_refuser_commande` (SK005) |
+| Validation détournée d'une commande non payée | `fn_valider_commande` accepte aussi `EN_ATTENTE_PAIEMENT` (utile au paiement) : le back-office, lui, n'accepte que `A_VERIFIER` | `testUneCommandeEnAttenteDePaiementNeSeValidePasDepuisLeBackOffice` |
+| Décision sans trace (répudiation) | La ligne `COMMANDE_VALIDEE` ou `COMMANDE_REMBOURSEE` est écrite **sur la même connexion, dans la même transaction** : pas de décision sans trace, pas de trace sans décision. L'auteur est aussi porté par l'historique des statuts (`sidekey.auteur_id`, lu par le trigger) | `testUneDecisionRefuseeNEcritNiDecisionNiTrace` |
+| Fuite des clés vers le personnel (BX-13) | Le dépôt du back-office ne lit **aucune colonne de clé** ; le paiement n'expose que les quatre derniers chiffres ; le journal ne contient que l'action, la ressource, l'auteur et la date, jamais une valeur | `testAucuneCleEnClairDansLeJournalNiDansLeBackOffice` : les clés importées sont cherchées dans toutes les réponses du back-office et dans le journal |
+| Journal falsifiable ou trop bavard | Table en ajout seul (trigger d'immuabilité de T-02, aucun `UPDATE` ni `DELETE` pour `sk_app`) ; l'API de consultation est en **lecture seule** (405 sur `POST`, `PUT`, `PATCH`, `DELETE`) et n'expose pas l'empreinte d'IP ; filtres validés en liste blanche (action, ressource, identifiant, auteur, dates), réponses `Cache-Control: no-store` | `JournalAuditControllerTest` (filtres hostiles → 422, méthodes d'écriture → 405) |
+| Stock affiché faux après un refus | Les clés reviennent en stock dans la transaction ; le cache du catalogue est ensuite invalidé pour les jeux concernés (une panne Redis est journalisée, sans annuler la décision) | `GestionCommandesTest` |
+
+**Choix du binôme** : un refus **rembourse** la commande (`A_VERIFIER → REMBOURSEE`, paiement `REMBOURSE`) au lieu de l'annuler, car le client a déjà été débité ; c'est la transition prévue par le CDC §6.4. Le prestataire étant simulé, le remboursement est un changement d'état tracé, sans opération bancaire. La contrainte `ck_paiement_statut` a été étendue à `REMBOURSE` (migration `Version20261130090000`, réversible).
+
 ---
 
 ## 8. Réalisations : extraits de code commentés
 
-> 🟡 Les extraits ci-dessous viennent du code **déjà livré** (socle et CI). Les réalisations métier (concurrence, chiffrement, Voters, Redis) seront ajoutées au fil des features.
+> ✅ Les extraits ci-dessous viennent du code **livré et fusionné dans `main`** : socle et CI (§8.1 à §8.4), base de données (§8.5, §8.10), puis une réalisation par feature. Chaque extrait est choisi pour la décision technique qu'il montre, pas pour sa longueur.
 
 ### 8.1 Une CI bloquante extensible sans toucher à la protection de `main`
 
@@ -920,7 +966,63 @@ private function portee(): TypeJeton
 }
 ```
 
-### 8.10 Back-office du catalogue : verrou optimiste et image validée par son contenu (F-09)
+### 8.9 Panier dans Redis : écriture et expiration en une seule transaction (F-05)
+
+`api/src/Infrastructure/Redis/RedisPanierStore.php` — un panier est un hash Redis (offre → quantité). L'écriture et le renouvellement de l'expiration partent ensemble dans `MULTI` / `EXEC` : il n'existe jamais de panier sans date d'expiration, et un panier abandonné disparaît seul, sans tâche de purge.
+
+```php
+public function definir(PanierId $panier, string $offreId, int $quantite): void
+{
+    $this->redis->multi()
+        ->hSet($panier->cle, $offreId, (string) $quantite)
+        ->expire($panier->cle, $this->ttl($panier))   // 24 h (visiteur) ou 7 j (client), repoussé à chaque écriture
+        ->exec();
+}
+```
+
+Le panier ne contient que des identifiants et des quantités : prix, titres et stock sont relus dans PostgreSQL à chaque affichage (RG-11). La clé Redis vient d'un `PanierId` construit à partir d'un uuid validé, jamais d'une valeur brute du cookie : un client ne peut pas désigner la clé d'un autre.
+
+### 8.10 Comptes SGBD à moindre privilège (T-01)
+
+`api/sql/roles/02_privileges.sql` — tout est refusé, puis accordé table par table. Le compte de l'API ne peut ni supprimer une clé, une commande ou un paiement, ni corriger une trace.
+
+```sql
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, sk_app, sk_reporting;
+
+-- Données sensibles : jamais de DELETE (une clé vendue, une commande, un paiement ne disparaissent pas)
+GRANT SELECT, INSERT, UPDATE ON cle_licence, commande, paiement TO sk_app;
+
+-- Traces : ajout seul (le journal et l'historique ne se corrigent pas)
+GRANT SELECT, INSERT ON journal_audit, commande_historique TO sk_app;
+```
+
+Quatre comptes séparent les usages : `sk_owner` (migrations, propriétaire du schéma), `sk_app` (API et worker), `sk_reporting` (vues sans donnée personnelle, lecture seule) et `sk_backup` (lecture de toutes les données pour `pg_dump`). Les droits sont vérifiés par des connexions réelles avec chaque compte (`api/tests/Database/03_roles_test.sql`).
+
+### 8.11 Commande et réservation dans une seule transaction (F-06)
+
+`api/src/Repository/CommandeRepository.php` — extrait de `creer()`. Le niveau d'isolation est écrit, le client est verrouillé, puis chaque ligne réserve ses clés ; une exception (stock insuffisant, offre retirée, commande déjà en cours) annule tout.
+
+```php
+return $this->connexion->transactional(function (Connection $c) use (/* … */): CommandeCreee {
+    $c->executeStatement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    $c->executeStatement("SELECT set_config('sidekey.auteur_id', :u, true)", ['u' => $utilisateurId]);
+
+    // Deux requêtes du même client passent l'une après l'autre : pas de double réservation
+    $c->executeStatement('SELECT 1 FROM utilisateur WHERE id = CAST(:u AS uuid) FOR UPDATE', ['u' => $utilisateurId]);
+    // … une commande déjà en attente → CommandeEnCoursException (409)
+    // … prix relus avec FOR SHARE, montant calculé en centimes, INSERT commande
+
+    foreach ($parOffre as $ligne) {   // offres triées : même ordre de verrouillage pour tous, pas d'interblocage
+        $ligneId = (string) $c->fetchOne('INSERT INTO ligne_commande (…) VALUES (…) RETURNING id::text', [/* prix lu en base */]);
+        $this->reservations->reserverCles($offreId, $ligne->quantite, $ligneId);   // fn_reserver_cles : SKIP LOCKED, SK001
+    }
+    // …
+});
+```
+
+`set_config(…, true)` donne l'auteur à `trg_commande_historique` pour cette transaction seulement : l'historique des statuts (RG-21) sait qui a passé ou annulé la commande, sans paramètre supplémentaire dans les requêtes.
+
+### 8.12 Back-office du catalogue : verrou optimiste et image validée par son contenu (F-09)
 
 **k) Refuser la seconde écriture sans rien lire avant : le verrou est dans l'UPDATE**
 
@@ -995,7 +1097,7 @@ La **longueur déclarée** du conteneur RIFF est comparée à la longueur réell
 
 Après « Recharger l'offre », l'écran relit le jeu (nouvelle version, nouveau prix du collègue) et la modification suivante part avec la bonne version : le test `CONFLIT : annonce explicitement…` joue tout ce parcours.
 
-### 8.11 Paiement simulé : le prestataire hors transaction, un seul débit garanti par la base (F-07)
+### 8.13 Paiement simulé : le prestataire hors transaction, un seul débit garanti par la base (F-07)
 
 **n) Un seul paiement actif par commande, sans « si pas déjà payé »**
 
@@ -1066,12 +1168,88 @@ end
 return tonumber(ARGV[2]) - echecs
 ```
 
-### 8.9 Extraits restant à ajouter ⏳
+### 8.14 Décider d'une commande « à vérifier » : verrou, contrôle et trace dans une seule transaction (F-10)
+
+**q) La décision et sa trace partent ensemble ou pas du tout**
+
+`api/src/Repository/CommandesAdminRepository.php` (couche données, extrait de `decider()`) — le nom de la fonction SQL est une constante choisie par le code (`fn_valider_commande` ou `fn_refuser_commande`), jamais une valeur reçue. Le journal d'audit est appelé **sur la même connexion** : si l'écriture de la trace échoue, la décision est annulée avec elle.
+
+```php
+return $this->connexion->transactional(function (Connection $c) use (/* … */): DecisionCommande {
+    $c->executeStatement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    $c->executeStatement("SELECT set_config('sidekey.auteur_id', :u, true)", ['u' => $acteurId]);   // auteur de l'historique
+
+    $commande = $c->fetchAssociative(
+        'SELECT id::text AS id, statut FROM commande WHERE reference = CAST(:r AS uuid) FOR UPDATE',
+        ['r' => strtolower($reference)],
+    );
+    if (false === $commande) {
+        throw new CommandeIntrouvableException();
+    }
+    // Contrôle sous verrou : un second administrateur attend, puis relit une commande déjà traitée → 409
+    if ('A_VERIFIER' !== $commande['statut']) {
+        throw new CommandeNonAVerifierException();
+    }
+
+    $resultat = $c->fetchOne("SELECT $fonction(CAST(:c AS uuid))", ['c' => $commande['id']]);
+    $this->audit->tracer($action, 'commande', $commande['id'], $acteurId, $adresseIp);   // même transaction
+    // …
+});
+```
+
+**r) Rembourser sans rien perdre : la fonction défensive**
+
+`api/sql/functions/003_refus_commande.sql` — même écriture que les fonctions de T-02 (`SECURITY INVOKER`, `search_path` figé, paramètres contrôlés, erreurs par SQLSTATE). La fonction revérifie elle-même le statut : appelée hors de l'API, elle reste sûre.
+
+```sql
+SELECT * INTO v_commande FROM commande WHERE id = p_commande FOR UPDATE;
+IF NOT FOUND THEN
+    RAISE EXCEPTION 'fn_refuser_commande : commande % introuvable', p_commande USING ERRCODE = 'P0002';
+END IF;
+IF v_commande.statut <> 'A_VERIFIER' THEN
+    RAISE EXCEPTION '…n''est pas à vérifier (statut %)', v_commande.statut USING ERRCODE = 'SK005';
+END IF;
+
+UPDATE cle_licence k                                   -- clés jamais vendues ni révélées : retour en stock
+   SET statut = 'DISPONIBLE', reservee_le = NULL, ligne_commande_id = NULL, modifie_le = now()
+  FROM ligne_commande l
+ WHERE l.id = k.ligne_commande_id AND l.commande_id = p_commande AND k.statut = 'RESERVEE';
+GET DIAGNOSTICS v_liberees = ROW_COUNT;
+
+UPDATE paiement SET statut = 'REMBOURSE', modifie_le = now() WHERE commande_id = p_commande AND statut = 'ACCEPTE';
+UPDATE commande SET statut = 'REMBOURSEE', modifie_le = now() WHERE id = p_commande;   -- transition contrôlée par trigger
+```
+
+Le refus ne supprime rien : la commande, son paiement et son historique restent (pièces comptables, RG-05) ; seules les clés, qui n'ont jamais été livrées, redeviennent vendables.
+
+**s) Un effet React rejoué ne doit pas créer un second secret (correctif A2F)**
+
+`front/src/features/auth/SecondFactorStep.tsx` — en développement, React StrictMode monte deux fois chaque composant. L'enrôlement était donc demandé deux fois : le QR code affiché correspondait au premier secret, mais la base gardait le second, et **tous les codes étaient refusés**. Ce bug a été découvert en testant F-10 avec un vrai compte administrateur. La requête est désormais mémorisée par jeton : un effet rejoué réutilise la même promesse.
+
+```tsx
+const enrolmentRequest = useRef<{ token: string; request: Promise<EnrolmentPayload> } | null>(null)
+
+useEffect(() => {
+  if (mode !== 'enrolment') return
+  let cancelled = false
+  if (enrolmentRequest.current?.token !== token) {
+    enrolmentRequest.current = { token, request: startEnrolment(token) }   // un seul appel par jeton
+  }
+  enrolmentRequest.current.request.then(
+    (data) => { if (!cancelled) setEnrolment(data) },
+    (error: unknown) => { if (!cancelled) handleError(error) },
+  )
+  return () => { cancelled = true }
+}, [mode, token])
+```
+
+Un test rend le composant sous `<StrictMode>` et vérifie qu'un seul enrôlement est demandé.
+
+### 8.15 Extraits restant à ajouter ⏳
 
 | Extrait prévu | Feature | Compétence |
 |---|---|---|
-| Panier et réservation dans Redis (TTL) | F-05 (livré, extrait à rédiger) | C8 |
-| Migration Doctrine créant les rôles SGBD | T-01 (livré, extrait à rédiger) | C7 |
+| Pipeline de déploiement et retour arrière | T-04 | AT3 |
 
 ---
 
@@ -1091,13 +1269,13 @@ return tonumber(ARGV[2]) - echecs
 
 | Partie | Tests | Résultat |
 |---|---|---|
-| API : unitaires (`tests/Unit`) | Sonde de santé, gestionnaire d'erreurs, panier, libération des réservations ; **F-03** : politique de mot de passe (12 à 128, accents, emojis, mots triviaux, identité), service de connexion (anti-énumération, limitation, A2F, migration bcrypt → argon2id), service de session (rotation, réutilisation, famille, déconnexion), inscription, **matrice RBAC** (4 rôles × 7 permissions), CSRF (origines hostiles, double soumission naïve, cookies), abonné JWT (portée, révocation, Redis indisponible), fournisseur d'utilisateurs, DTO de sortie sans secret, **F-01** : service du catalogue (cache-aside, 404 jamais mis en cache, invalidation par jeu et par liste, slugs forgés), filtres bornés, recherche sans accent ni casse, jokers échappés, tri en liste blanche, prix en centimes ; **F-08** : AES-GCM (aller-retour, IV aléatoire, chiffré altéré octet par octet, tronqué, recopié sur une autre offre, autre clé maître), HMAC (forme canonique, dépend du secret), secrets invalides, normalisation et formats refusés (formules, injections, contrôles), import (rapport, doublons, BOM, point-virgule, lots de 500, plafond de 1 000, panne en cours), révélation, Voter de propriété ; **F-04** : vecteurs de la RFC 6238, codes de secours (format, unicité, normalisation), chiffrement du secret TOTP, service A2F (limitation, rejeu, usage unique, secret illisible), portée du jeton par route, revendication `a2f`, voter du back-office; **F-06** : passage de commande (montant relu, langue, minuteur, panier vidé, cache invalidé), compte non vérifié, panier vide ou modifié, PEGI 18 sans déclaration, offre désactivée, stock insuffisant tout ou rien, une commande en attente à la fois, Redis en panne après validation, commande d'autrui, annulation; **F-09** : validation d'une image par son contenu (16 contenus hostiles, dimensions), saisie d'un jeu (titre, slug, date, PEGI, descriptions de 10 à 4 000 caractères sans HTML, genres), services de gestion avec doublures (revalidation, audit, **invalidation du cache** à chaque écriture, aucune trace ni invalidation quand l'écriture échoue, fichier orphelin retiré), stockage des fichiers (nom régénéré, suppression limitée à ses propres fichiers), erreurs par champ du gestionnaire d'exceptions ; **F-07** : carte (Luhn, expiration, jamais affichée ni sérialisée, absente des traces), les **quatre cartes de test**, clé d'idempotence, seuils RG-14 **aux frontières** (149,99 / 150,00 / 150,01 € ; 24 h pile ; 10 clés), configurations dangereuses refusées, service de paiement avec doublures (rejeu, refus, blocage au 3ᵉ échec, plafond, commande à vérifier, Redis injoignable, expiration pendant l'appel, prestataire en exception, aucune donnée de carte dans les traces) | 601 / 601 ✅ |
-| API : intégration (`tests/Integration`) | PostgreSQL et Redis réels : panier, stock et réservation ; **F-03** : `RedisStockRefresh` (TTL 7 j, rotation, réutilisation, expiration réelle), `RedisRevocationJwt`, `RedisLimiteurDebit` (fenêtre fixe, `Retry-After`), `UtilisateurRepository` (casse, rôles, doublon, injections SQL, compte anonymisé), parcours HTTP complet inscription, connexion, refresh, rotation, déconnexion, **F-01** : `CatalogueRepository` (filtres combinés, tris, pagination, fiche, langue de repli, injections), `RedisCatalogueCache` (clés, TTL, version des listes, entrée corrompue, Redis arrêté), API `/api/jeux` de bout en bout (cache et invalidation) ; **F-08** : import multipart de bout en bout (rapport, compteurs en base, suffixes, journal, réimport, rôles, offre inconnue ou retirée, fichier absent, trop gros, mauvaise extension, 1 001 lignes, message EN), révélation (acheteur, journal à chaque affichage, IP hachée, clé d'autrui = 404, commande à vérifier ou remboursée = 409, back-office = 403, chiffré altéré = 500 générique) ; **F-04** : dépôt SQL de l'A2F (secret binaire, activation tout ou rien, code consommé une fois), `RedisUsageUniqueTotp`, parcours HTTP d'enrôlement et de connexion en deux étapes; **F-06** : parcours HTTP panier → commande (clés réservées, historique avec auteur, minuteur Redis de 15 min, panier vidé), prix imposé par le client ignoré, consultation et historique, clés d'une commande payée sans leur valeur, une commande en attente à la fois, annulation et remise en stock, expiration par la tâche planifiée, panier modifié, PEGI 18, compte non vérifié, panier vide, commande d'autrui = 404 identique, back-office et visiteur refusés ; **concurrence réelle** sur la dernière clé (8 processus) et entrelacement déterministe de deux transactions; **F-09** : dépôts du back-office contre PostgreSQL avec le rôle `sk_app` (CRUD, écriture tout ou rien, slug numéroté, suppression logique, recherche sans accent, jokers, **verrou optimiste**, clés étrangères et contraintes), parcours HTTP complet avec Redis réel (**le cache public est invalidé par chaque écriture**, compteur de version des listes, journal d'audit, traduction FR / EN, pagination, validation par champ) ; **F-07** : dépôt du paiement contre PostgreSQL (ouverture, **index des paiements actifs**, tentative abandonnée, acceptation atomique, à vérifier, expiration pendant l'appel, rejeu), compteurs Redis réels (**fenêtre glissante**, blocage atomique, TTL), idempotence `SET NX`, parcours HTTP complet du paiement (36 cas : cartes, refus, nouvel essai, blocage, plafond, commande à vérifier, IDOR, validation) | 387 / 387 ✅ |
-| API : sécurité (`tests/Security`) | **F-03** : JWT falsifié, `alg: none` (5 variantes), confusion RS256 / HS256, mauvaise clé, expiré, révoqué, jeton intermédiaire A2F, charges hostiles ; matrice RBAC complète **par HTTP** (403 générique, 401 visiteur) ; CSRF du refresh (Origin, double soumission, jeton non consommé après refus) ; injections SQL, confusion de types, mass assignment, XSS dans les noms, énumération et temps de réponse, limitation par adresse ; **F-01** : injections SQL par la recherche, le tri et les filtres, jokers LIKE, confusion de types, clés Redis forgées, déni de service par la taille, aucun écho de la saisie ; **F-08** : aucune clé en clair dans la base, les journaux ni les réponses (4 variantes d'écriture, hexadécimal compris), chiffré versionné avec IV et étiquette, empreinte HMAC et non simple SHA-256 ; **F-04** : back-office fermé sans second facteur (toutes les permissions et la route F-08), jeton intermédiaire (portée, durée, usage unique), force brute, rejeu, secrets absents de la base, des réponses, de l'audit et des logs, entrées hostiles; **F-09** : matrice d'accès des **19 routes** du back-office (visiteur 401, jeton forgé 401, client et modérateur 403, sans second facteur 403, avec second facteur accordé), **16 fichiers hostiles** refusés sans écriture, nom et type envoyés ignorés, affectation de masse, injections SQL, XSS stocké, aucune fuite dans les erreurs ; **F-07** : **aucune donnée de carte** dans aucune table, dans Redis, les journaux ni les réponses (quatre issues de paiement, saisies avec espaces et tirets), rejeu massif sans second paiement ni seconde vente, commande d'autrui, statut imposé par le corps ignoré | 337 / 337 ✅ |
-| Front (Vitest) | Client HTTP (jeton en mémoire, refresh silencieux, requêtes simultanées, `Retry-After`), session sans stockage persistant, API d'authentification, traduction des erreurs, écran E05 (champs, `autocomplete`, erreurs reliées, focus du résumé, FR / EN), session rétablie au chargement, déconnexion, parité des traductions ; **F-01** : sérialisation des filtres et de l’URL (assainissement), E02 (grille, filtres en fieldset, aria-live, pagination, jaquettes en différé, HTML non interprété), E03 (offres, stock en texte, ajout au panier, 404) ; **F-04** : seconde étape (code, secours, 429, jeton expiré), enrôlement (QR code, clé, codes de secours montrés une fois, session ouverte après lecture), aucun stockage du jeton, du secret ni des codes; **F-09** : garde d'accès (aucune requête d'administration pour un client), éditeurs et plateformes (tableaux, confirmation en deux temps, code immuable), liste des jeux (URL, pagination, désactivation), formulaire (validation, erreurs 422 par champ, 409), jaquette (refus côté navigateur, envoi multipart), offres (**conflit 409 puis rechargement**), appels de l'API et mapping des erreurs | 218 / 218 ✅ |
-| CI | `composer validate --strict`, `composer audit` (production bloquant, développement informatif), lint YAML et container, **PHPStan niveau 8**, **Semgrep** (registre et règles SideKey testées), `npm audit`, oxlint (avertissements bloquants), build typé, validation `compose.yaml`, tests SQL ; PHPUnit avec PostgreSQL et Redis de service ; **couverture** PHP (98.5 % des services, 97.7 % des repositories, seuil bloquant 90 %, ENF-07 : 70 %) et front (96.8 % des lignes, seuil 90 %) publiée en artefact ; clés JWT jetables générées par la CI | Verte sur chaque PR |
+| API : unitaires (`tests/Unit`) | Sonde de santé, gestionnaire d'erreurs, panier, libération des réservations ; **F-03** : politique de mot de passe (12 à 128, accents, emojis, mots triviaux, identité), service de connexion (anti-énumération, limitation, A2F, migration bcrypt → argon2id), service de session (rotation, réutilisation, famille, déconnexion), inscription, **matrice RBAC** (4 rôles × 7 permissions), CSRF (origines hostiles, double soumission naïve, cookies), abonné JWT (portée, révocation, Redis indisponible), fournisseur d'utilisateurs, DTO de sortie sans secret, **F-01** : service du catalogue (cache-aside, 404 jamais mis en cache, invalidation par jeu et par liste, slugs forgés), filtres bornés, recherche sans accent ni casse, jokers échappés, tri en liste blanche, prix en centimes ; **F-08** : AES-GCM (aller-retour, IV aléatoire, chiffré altéré octet par octet, tronqué, recopié sur une autre offre, autre clé maître), HMAC (forme canonique, dépend du secret), secrets invalides, normalisation et formats refusés (formules, injections, contrôles), import (rapport, doublons, BOM, point-virgule, lots de 500, plafond de 1 000, panne en cours), révélation, Voter de propriété ; **F-04** : vecteurs de la RFC 6238, codes de secours (format, unicité, normalisation), chiffrement du secret TOTP, service A2F (limitation, rejeu, usage unique, secret illisible), portée du jeton par route, revendication `a2f`, voter du back-office; **F-06** : passage de commande (montant relu, langue, minuteur, panier vidé, cache invalidé), compte non vérifié, panier vide ou modifié, PEGI 18 sans déclaration, offre désactivée, stock insuffisant tout ou rien, une commande en attente à la fois, Redis en panne après validation, commande d'autrui, annulation; **F-09** : validation d'une image par son contenu (16 contenus hostiles, dimensions), saisie d'un jeu (titre, slug, date, PEGI, descriptions de 10 à 4 000 caractères sans HTML, genres), services de gestion avec doublures (revalidation, audit, **invalidation du cache** à chaque écriture, aucune trace ni invalidation quand l'écriture échoue, fichier orphelin retiré), stockage des fichiers (nom régénéré, suppression limitée à ses propres fichiers), erreurs par champ du gestionnaire d'exceptions ; **F-07** : carte (Luhn, expiration, jamais affichée ni sérialisée, absente des traces), les **quatre cartes de test**, clé d'idempotence, seuils RG-14 **aux frontières** (149,99 / 150,00 / 150,01 € ; 24 h pile ; 10 clés), configurations dangereuses refusées, service de paiement avec doublures (rejeu, refus, blocage au 3ᵉ échec, plafond, commande à vérifier, Redis injoignable, expiration pendant l'appel, prestataire en exception, aucune donnée de carte dans les traces) ; **F-10** : service du back-office des commandes avec doublures (consultation, validation, refus, cache du catalogue invalidé pour les seuls jeux concernés après un refus, panne Redis journalisée sans annuler la décision) | 606 / 606 ✅ |
+| API : intégration (`tests/Integration`) | PostgreSQL et Redis réels : panier, stock et réservation ; **F-03** : `RedisStockRefresh` (TTL 7 j, rotation, réutilisation, expiration réelle), `RedisRevocationJwt`, `RedisLimiteurDebit` (fenêtre fixe, `Retry-After`), `UtilisateurRepository` (casse, rôles, doublon, injections SQL, compte anonymisé), parcours HTTP complet inscription, connexion, refresh, rotation, déconnexion, **F-01** : `CatalogueRepository` (filtres combinés, tris, pagination, fiche, langue de repli, injections), `RedisCatalogueCache` (clés, TTL, version des listes, entrée corrompue, Redis arrêté), API `/api/jeux` de bout en bout (cache et invalidation) ; **F-08** : import multipart de bout en bout (rapport, compteurs en base, suffixes, journal, réimport, rôles, offre inconnue ou retirée, fichier absent, trop gros, mauvaise extension, 1 001 lignes, message EN), révélation (acheteur, journal à chaque affichage, IP hachée, clé d'autrui = 404, commande à vérifier ou remboursée = 409, back-office = 403, chiffré altéré = 500 générique) ; **F-04** : dépôt SQL de l'A2F (secret binaire, activation tout ou rien, code consommé une fois), `RedisUsageUniqueTotp`, parcours HTTP d'enrôlement et de connexion en deux étapes; **F-06** : parcours HTTP panier → commande (clés réservées, historique avec auteur, minuteur Redis de 15 min, panier vidé), prix imposé par le client ignoré, consultation et historique, clés d'une commande payée sans leur valeur, une commande en attente à la fois, annulation et remise en stock, expiration par la tâche planifiée, panier modifié, PEGI 18, compte non vérifié, panier vide, commande d'autrui = 404 identique, back-office et visiteur refusés ; **concurrence réelle** sur la dernière clé (8 processus) et entrelacement déterministe de deux transactions; **F-09** : dépôts du back-office contre PostgreSQL avec le rôle `sk_app` (CRUD, écriture tout ou rien, slug numéroté, suppression logique, recherche sans accent, jokers, **verrou optimiste**, clés étrangères et contraintes), parcours HTTP complet avec Redis réel (**le cache public est invalidé par chaque écriture**, compteur de version des listes, journal d'audit, traduction FR / EN, pagination, validation par champ) ; **F-07** : dépôt du paiement contre PostgreSQL (ouverture, **index des paiements actifs**, tentative abandonnée, acceptation atomique, à vérifier, expiration pendant l'appel, rejeu), compteurs Redis réels (**fenêtre glissante**, blocage atomique, TTL), idempotence `SET NX`, parcours HTTP complet du paiement (36 cas : cartes, refus, nouvel essai, blocage, plafond, commande à vérifier, IDOR, validation) ; **F-10** : parcours HTTP du back-office des commandes (file « à vérifier » plus anciennes d'abord, recherche par début de référence, pagination, détail et historique avec auteur, validation → clés révélables par l'acheteur, refus → clés en stock et paiement `REMBOURSE`, **double décision refusée (409)**, commande en attente de paiement non validable, filtres et références forgés), journal d'audit (filtres action, ressource, auteur, dates ; plus récentes d'abord ; lecture seule) | 401 / 401 ✅ |
+| API : sécurité (`tests/Security`) | **F-03** : JWT falsifié, `alg: none` (5 variantes), confusion RS256 / HS256, mauvaise clé, expiré, révoqué, jeton intermédiaire A2F, charges hostiles ; matrice RBAC complète **par HTTP** (403 générique, 401 visiteur) ; CSRF du refresh (Origin, double soumission, jeton non consommé après refus) ; injections SQL, confusion de types, mass assignment, XSS dans les noms, énumération et temps de réponse, limitation par adresse ; **F-01** : injections SQL par la recherche, le tri et les filtres, jokers LIKE, confusion de types, clés Redis forgées, déni de service par la taille, aucun écho de la saisie ; **F-08** : aucune clé en clair dans la base, les journaux ni les réponses (4 variantes d'écriture, hexadécimal compris), chiffré versionné avec IV et étiquette, empreinte HMAC et non simple SHA-256 ; **F-04** : back-office fermé sans second facteur (toutes les permissions et la route F-08), jeton intermédiaire (portée, durée, usage unique), force brute, rejeu, secrets absents de la base, des réponses, de l'audit et des logs, entrées hostiles; **F-09** : matrice d'accès des **19 routes** du back-office (visiteur 401, jeton forgé 401, client et modérateur 403, sans second facteur 403, avec second facteur accordé), **16 fichiers hostiles** refusés sans écriture, nom et type envoyés ignorés, affectation de masse, injections SQL, XSS stocké, aucune fuite dans les erreurs ; **F-07** : **aucune donnée de carte** dans aucune table, dans Redis, les journaux ni les réponses (quatre issues de paiement, saisies avec espaces et tirets), rejeu massif sans second paiement ni seconde vente, commande d'autrui, statut imposé par le corps ignoré ; **F-10** : **aucune clé en clair** dans le journal ni dans les réponses du back-office, décision refusée sans décision ni trace écrites | 339 / 339 ✅ |
+| Front (Vitest) | Client HTTP (jeton en mémoire, refresh silencieux, requêtes simultanées, `Retry-After`), session sans stockage persistant, API d'authentification, traduction des erreurs, écran E05 (champs, `autocomplete`, erreurs reliées, focus du résumé, FR / EN), session rétablie au chargement, déconnexion, parité des traductions ; **F-01** : sérialisation des filtres et de l’URL (assainissement), E02 (grille, filtres en fieldset, aria-live, pagination, jaquettes en différé, HTML non interprété), E03 (offres, stock en texte, ajout au panier, 404) ; **F-04** : seconde étape (code, secours, 429, jeton expiré), enrôlement (QR code, clé, codes de secours montrés une fois, session ouverte après lecture), aucun stockage du jeton, du secret ni des codes; **F-09** : garde d'accès (aucune requête d'administration pour un client), éditeurs et plateformes (tableaux, confirmation en deux temps, code immuable), liste des jeux (URL, pagination, désactivation), formulaire (validation, erreurs 422 par champ, 409), jaquette (refus côté navigateur, envoi multipart), offres (**conflit 409 puis rechargement**), appels de l'API et mapping des erreurs ; **F-10** : liste des commandes (filtres dans l'URL, file « à vérifier »), détail en lecture seule pour le gestionnaire, décisions confirmées en deux temps pour l'administrateur, navigation filtrée par permission ; enrôlement A2F **sous StrictMode** (un seul appel) | 226 / 226 ✅ |
+| CI | `composer validate --strict`, `composer audit` (production bloquant, développement informatif), lint YAML et container, **PHPStan niveau 8**, **Semgrep** (registre et règles SideKey testées), `npm audit`, oxlint (avertissements bloquants), build typé, validation `compose.yaml`, tests SQL ; PHPUnit avec PostgreSQL et Redis de service ; **couverture** PHP (98.4 % des services, 97.6 % des repositories après F-10, seuil bloquant 90 %, ENF-07 : 70 %) et front (96.8 % des lignes, seuil 90 %) publiée en artefact ; clés JWT jetables générées par la CI | Verte sur chaque PR |
 
-**Sécurité des tests** : les jetons falsifiés sont fabriqués par un utilitaire indépendant de Lexik (`tests/Support/Auth/JwtForge.php`) qui joue l'attaquant ; chaque attaque a son **témoin** (le même jeton, régulier, est accepté) pour que les refus prouvent quelque chose. Les routes du back-office n'existant pas encore, une **sonde RBAC** (chargée en environnement de test uniquement) expose une route par permission et suit le chemin d'une vraie route.
+**Sécurité des tests** : les jetons falsifiés sont fabriqués par un utilitaire indépendant de Lexik (`tests/Support/Auth/JwtForge.php`) qui joue l'attaquant ; chaque attaque a son **témoin** (le même jeton, régulier, est accepté) pour que les refus prouvent quelque chose. Une **sonde RBAC** (chargée en environnement de test uniquement) expose une route par permission et suit le chemin d'une vraie route : la matrice complète est vérifiée avant même que chaque écran du back-office existe ; la première vraie route du back-office (import de clés, F-08) est testée en plus par HTTP. Les tests SQL (`api/tests/Database/`) couvrent aussi `fn_refuser_commande` (paramètre NULL, commande inconnue, statut autre que `A_VERIFIER`, clés et paiement) et vérifient que le jeu d'essai contient une file « à vérifier » conforme à RG-14.
 
 ### 9.3 Jeu d'essai de la fonctionnalité la plus représentative 🟡
 
@@ -1133,7 +1311,8 @@ Fonctionnalité retenue pour la soutenance : **achat concurrent de la dernière 
 | 8 clients simultanés, 1 clé | 8 processus PHP lâchés ensemble | 1 succès, 7 refus, 0 doublon, 0 ligne sans clé | 1 succès, 7 refus (6 ou 7 `SK001`, le reste « panier modifié »), 0 doublon, 0 ligne sans clé | `AchatDerniereCleTest` |
 | Réservation expirée | Pas de paiement pendant 15 min | Commande `EXPIREE`, clé `DISPONIBLE` | Commande `EXPIREE`, clé `DISPONIBLE`, annulation refusée (409) | `CommandeControllerTest` |
 | 50 clients simultanés (k6), 1 clé | 50 requêtes HTTP en recette | 1 succès, 49 refus | ⏳ en recette (T-04) | — |
-| Paiement après expiration | Paiement à 16 min | Refus, aucune clé vendue | ⏳ avec le paiement (F-07) ; `fn_valider_commande` le refuse déjà (`SK005`, T-02) | `10_fonctions_test.sql` |
+| Paiement après expiration | Paiement après l'échéance (et à moins de 30 s de celle-ci) | Refus, aucun paiement ouvert, aucune clé vendue | 409 dans les deux cas, aucun paiement enregistré ; `fn_valider_commande` refuse aussi (`SK005`) | `PaiementControllerTest`, `10_fonctions_test.sql` |
+| Seconde décision sur une commande déjà traitée | Validation, puis refus et nouvelle validation de la même commande | La 1re tient, les suivantes refusées sans effet | 200, puis 409 `commande_non_a_verifier` (FR et EN) ; commande `PAYEE`, une seule trace de décision. Le cas simultané est couvert par le verrou `FOR UPDATE` sous lequel le statut est contrôlé | `CommandesAdminControllerTest` |
 
 ---
 
@@ -1155,12 +1334,13 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 | 05/2011 – 2026 | IETF, [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238) (TOTP) et [RFC 4226](https://www.rfc-editor.org/rfc/rfc4226) (HOTP) | Un code ne doit être accepté qu'une fois dans sa fenêtre ; secret d'au moins 128 bits, 160 recommandés ; tolérance d'horloge limitée ; limitation des essais | Le TOTP est la seconde étape de F-04 | Pas réutilisable (`a2f:used`), secret de 160 bits, ±1 pas, 5 essais par 15 min ; les six vecteurs de test de la RFC 6238 sont dans les tests unitaires |
 | 25/11/2026 | Observation sur le projet (test de F-04) | La taille de secret par défaut d'`otphp` est de 1024 bits (103 caractères), illisible à saisir à la main et refusée par certaines applications | Un défaut de bibliothèque qui dégrade l'usage sans qu'aucun avis ne le signale | Taille fixée à 160 bits, test sur le format (32 caractères base32) |
 | 09/2023 | NVD, [CVE-2023-4863](https://nvd.nist.gov/vuln/detail/CVE-2023-4863) (critique, exploitée) — à vérifier par chaque candidat | Débordement de tampon dans `libwebp` au décodage d'une image WebP forgée ; navigateurs et applications qui embarquent la bibliothèque | SideKey accepte des jaquettes **WebP** téléversées par le back-office. Le **serveur ne décode jamais** l'image (aucune extension GD ni Imagick : seul l'en-tête est lu) ; les visiteurs la décodent dans leur navigateur, à tenir à jour | Validation de l'en-tête et de la longueur sans décodage, WebP seul, accès réservé aux gestionnaires avec A2F, service en image statique avec `nosniff` et CSP restrictive ; limite documentée au §7.6 |
-| — | OWASP, [File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) — à vérifier par chaque candidat | Valider le contenu et pas seulement l'extension ou le `Content-Type`, régénérer le nom, limiter la taille, stocker hors de portée d'exécution, servir avec des en-têtes sûrs | Référence du critère « téléversement sécurisé » de F-09 | Toutes ces mesures sont appliquées et testées (§7.6, §8.10) |
+| — | OWASP, [File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) — à vérifier par chaque candidat | Valider le contenu et pas seulement l'extension ou le `Content-Type`, régénérer le nom, limiter la taille, stocker hors de portée d'exécution, servir avec des en-têtes sûrs | Référence du critère « téléversement sécurisé » de F-09 | Toutes ces mesures sont appliquées et testées (§7.6, §8.12) |
 | 26/11/2026 | Observation sur le projet (tests de F-09) | `getimagesizefromstring` ne lit que l'en-tête : un WebP valide **suivi** d'un script PHP passe ce seul contrôle | Un test d'en-tête isolé laisse passer un fichier « polyglotte » | Longueur déclarée du conteneur RIFF comparée à la longueur réelle ; cas « WebP suivi d'un script » dans les tests unitaires et de sécurité ; Nginx n'exécute rien sous `/media/` |
 | 2025 | PCI Security Standards Council, [PCI DSS v4.0](https://www.pcisecuritystandards.org/) — à vérifier par chaque candidat | Un numéro de carte complet, un cryptogramme et une date d'expiration ne se conservent pas après autorisation ; tout système qui les traite entre dans le périmètre | Justification de fond du paiement **simulé** (CDC §11.6) : même simulé, le formulaire manipule un numéro | Aucune colonne pour un numéro, quatre derniers chiffres seuls, carte non sérialisable, paramètres sensibles, test qui lit toute la base, Redis, les journaux et les réponses |
 | 2021 | IETF, [draft « The Idempotency-Key HTTP Header Field »](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) — à vérifier par chaque candidat | Une clé choisie par le client rend un `POST` rejouable sans effet double ; la réponse d'origine doit être renvoyée ; une clé réutilisée avec une autre requête est une erreur | Contrat de l'en-tête `Idempotency-Key` de F-07 | Réponse rejouée, `409` si la clé vise une autre commande, empreinte du client et de la clé (aucune collision entre clients) |
 | 26/11/2026 | Observation sur le projet (conception de F-07) | Appeler un prestataire **hors transaction** (CDC §10.3) ouvre une fenêtre où deux requêtes peuvent toutes deux le joindre ; un « si pas déjà payé » applicatif ne la ferme pas | Risque de **double débit**, que le CDC ne traitait que par l'idempotence d'une même clé | Index unique partiel en base (`uq_paiement_commande_actif`), testé au niveau SQL, du dépôt et de l'API |
 | 26/11/2026 | Observation sur le projet (conception de F-07) | Un compteur Redis à TTL de 24 h n'est pas une fenêtre **glissante** : il repart de zéro à heure fixe | Un client pourrait acheter 10 clés avant et 10 après le changement de fenêtre (RG-14) | Ensemble trié horodaté, comptage des 86 400 dernières secondes, test avec des horloges simulées et un vrai Redis |
+| 30/11/2026 | Observation sur le projet (recette manuelle de F-10) | En développement, React StrictMode exécute deux fois chaque effet ; un effet qui appelle une route **non idempotente** (ici le démarrage de l'enrôlement A2F, qui tire un nouveau secret) l'appelle donc deux fois | Le QR code affiché ne correspondait plus au secret enregistré : **tous les codes A2F étaient refusés** à l'enrôlement, sans erreur visible. Les tests unitaires, qui ne montaient pas le composant sous StrictMode, ne le voyaient pas | Requête mémorisée par jeton dans le composant (§8.14 s) ; test sous `<StrictMode>` ; principe retenu : un effet qui écrit côté serveur doit être idempotent ou dédoublonné |
 
 ---
 
@@ -1174,7 +1354,9 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 
 ## 12. Conclusion et perspectives 🟡
 
-**À ce stade**, la conception est complète et documentée (besoins, maquettes desktop, architecture, données, sécurité, 8 ADR, 17 diagrammes), et le socle technique est en place (environnement Docker, CI bloquante, protection de `main`, backlog outillé). Le développement des features métier commence.
+**À ce stade (30/11/2026)**, la conception est complète et documentée (besoins, maquettes desktop, architecture, données, sécurité, 9 ADR, 17 diagrammes) et le socle technique est en place (environnement Docker, CI complète avec analyse statique, Semgrep et couverture à seuil bloquant, protection de `main`, backlog outillé). Toutes les features prioritaires sont fusionnées : l'API couvre le parcours **catalogue → panier → commande → paiement simulé → révélation de la clé**, avec l'authentification JWT, l'A2F du back-office, l'import chiffré des clés, l'anti-fraude et le back-office (catalogue, commandes « à vérifier », journal d'audit). Les points délicats du sujet sont prouvés par des tests qui tournent à chaque PR : la dernière clé n'est vendue qu'une fois même à 8 acheteurs simultanés, et aucune clé n'apparaît en clair ni en base, ni dans les journaux, ni dans les réponses.
+
+**Ce qui reste pour la v1** : les écrans du panier et du tunnel de commande côté front (E04, E06 à E08), l'e-mail de confirmation, la mise en service de la recette (T-04), puis la livraison (L-01 à L-05).
 
 **Perspectives v2** (CDC §18 et ADR) : prestataire de paiement réel, rotation versionnée de la clé maître de chiffrement, sauvegardes externalisées, import asynchrone des clés, A2F généralisée, application mobile native consommant la même API.
 
@@ -1189,9 +1371,9 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 | Domaine | Livré | Preuve |
 |---|---|---|
 | Expression des besoins | CDC v1.2, 7 personas, 24 besoins, user stories MoSCoW, règles de gestion | [CDC](../cahier_des_charges_v1.2_SideKey.md) |
-| Gestion de projet | Backlog de 36 éléments dans GitHub Projects, conventions Git, branches par tâche, PR relues | Issues #1–#36, PR #37–#44 |
+| Gestion de projet | Backlog de 36 éléments dans GitHub Projects, conventions Git, branches par tâche, PR relues, répartition réelle par membre (§4.3) | Issues #1–#36, PR #37–#55 |
 | Maquettes | 16 écrans desktop FR dans Figma, composants FR / EN, inventaire, enchaînement ; textes FR → EN de E01 à E08, spécification mobile, grille de revue persona | [docs/maquettes](../maquettes/ecrans.md) |
-| Conception | 8 ADR, 17 diagrammes PlantUML, architecture en couches, MCD / MLD / MPD commentés ; C-03 fermée, critères revérifiés (§6.5) | [docs/adr](../adr/README.md), [docs/uml](../uml/README.md), [docs/architecture](../architecture/README.md) |
+| Conception | 9 ADR, 17 diagrammes PlantUML, architecture en couches, MCD / MLD / MPD commentés ; C-03 fermée, critères revérifiés (§6.5) | [docs/adr](../adr/README.md), [docs/uml](../uml/README.md), [docs/architecture](../architecture/README.md) |
 | Sécurité (conception) | Analyse DICP, patrons de sécurité, mapping OWASP | [docs/securite](../securite/README.md) |
 | Socle technique | Monorepo Symfony 7.4 / React 19, Docker Compose de dev, Makefile | `compose.yaml`, `Makefile` |
 | CI complète | Jobs api / front / docker / database / **phpstan** / **semgrep**, `ci-success` qui les agrège, `pr-title`, audits bloquants en production, **PHPStan niveau 8**, **Semgrep avec règles de couches et SQL**, **couverture publiée** (seuil bloquant 90 % des services et repositories), actions épinglées par empreinte, Dependabot (T-03) | `.github/workflows/`, `.github/dependabot.yml`, `api/phpstan.dist.neon`, `semgrep/`, [ADR-0009](../adr/0009-ci-analyse-statique-securite-et-couverture.md) |
@@ -1205,6 +1387,7 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 | A2F TOTP du back-office | Connexion en deux étapes (jeton intermédiaire à portée limitée et à usage unique), enrôlement par QR code, 10 codes de secours hachés à usage unique, secret TOTP chiffré AES-256-GCM, 5 tentatives par 15 min, code non rejouable, **back-office fermé sans second facteur** (revendication `a2f` exigée par le voter) ; écran E05 : code, enrôlement, codes de secours (F-04) | `api/src/Service/A2f/`, `api/src/Controller/Api/A2fController.php`, `api/src/Security/Voter/RbacVoter.php`, `front/src/features/auth/SecondFactorStep.tsx`, `api/tests/Security/A2fSecuriteTest.php` |
 | Back-office du catalogue | CRUD des jeux (descriptions FR et EN, genres, suppression logique), des éditeurs et des plateformes (code immuable) ; offres jeu × plateforme avec **verrouillage optimiste** (409 « modifiée par un collègue », rechargement) ; **jaquette WebP téléversée en sécurité** (type lu dans le contenu, 512 Kio, dimensions bornées, nom régénéré, servie par Nginx en image statique) ; accès `gerer_catalogue` et A2F ; invalidation du cache Redis à chaque écriture ; journal d'audit ; écran E12 FR / EN (F-09) | `api/src/Service/Catalogue/Gestion/`, `api/src/Repository/`, `api/src/Controller/Admin/`, `front/src/features/admin/`, `api/tests/Security/CatalogueAdminSecuriteTest.php` |
 | Paiement simulé et anti-fraude | `POST /api/commandes/{reference}/paiement` : prestataire simulé (Strategy, quatre cartes de test), idempotence (`Idempotency-Key`, rejeu sans second débit), **un seul paiement actif par commande garanti par la base**, appel au prestataire hors transaction, validation atomique (`PAYEE`) ou **commande « à vérifier »** (RG-14 : compte récent et plus de 150 €, ou première commande de plus de 200 €), plafond de 10 clés sur 24 h glissantes, blocage d'1 h après 3 échecs, compteurs Redis, seuils validés au déploiement, **aucune donnée de carte conservée** ; arrêt sécurisé si Redis est injoignable (F-07) | `api/src/Service/Paiement/`, `api/src/Repository/PaiementRepository.php`, `api/src/Infrastructure/Payment/`, `api/src/Infrastructure/Redis/RedisCompteursFraude.php`, `api/sql/schema/005_paiement_actif.sql`, `api/tests/Security/PaiementSecuriteTest.php` |
+| Back-office des commandes et audit | Liste filtrable et détail des commandes (client, lignes, paiement masqué, historique avec auteur), **file « à vérifier »** (plus anciennes d'abord), **validation** (`PAYEE`, clés livrées) ou **refus avec remboursement** (`REMBOURSEE`, clés remises en stock) par l'ADMIN seul, dans une transaction verrouillée qui écrit sa trace ; gestionnaire en lecture seule ; **API de consultation du journal d'audit** filtrable, en lecture seule, sans IP ; écran E14 FR / EN ; correctif de l'enrôlement A2F sous StrictMode ; jeu d'essai avec une file « à vérifier » (F-10) | `api/src/Service/Commande/Admin/`, `api/src/Repository/CommandesAdminRepository.php`, `api/sql/functions/003_refus_commande.sql`, `api/src/Controller/Admin/`, `front/src/features/admin/Order*`, `api/tests/Security/BackOfficeCommandesSecuriteTest.php` |
 
 ### 13.2 Pas encore fait
 
@@ -1213,21 +1396,24 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 | Maquettes | Mobile (E02, E03, E04, E07), parcours EN (E01 → E08), revue persona | C-02 (#3) |
 | Socle | CODEOWNERS, modèles d'issue et de PR, CONTRIBUTING, import du ruleset de `main` | T-00 (#2) |
 | Déploiement | Hébergeur UE, recette automatique, production sur tag | T-04 (#6) |
-| Features | Back-office des commandes et journal d'audit : file « à vérifier » (validation ou annulation avec libération des clés), détail des commandes, écran E13 d'import des clés et affichage masqué ; **écrans du tunnel** (E04, E06 à E08 : panier, commande, paiement avec bandeau « paiement fictif », confirmation) ; e-mail de confirmation | F-10 |
-| Dossier | Comptes rendus quotidiens, veille personnelle (§10, premières entrées faites), recherche anglophone (§11), extraits métier restants (§8.7), cas k6 et paiement après expiration du jeu d'essai de l'achat concurrent (§9.3.2), écrans du tunnel E04, E06 à E08, captures (dont E02, E03 et E05), bilan | L-03 (#34) |
+| Écrans front | **Écrans du tunnel** (E04, E06 à E08 : panier, commande, paiement avec bandeau « paiement fictif », confirmation) et espace client (E09, révélation des clés) : l'API existe, pas l'écran ; écran E13 d'import des clés (API livrée par F-08) ; écran du journal d'audit (E16, API livrée par F-10) | Pool (P-11 pour le journal) |
+| Fonctionnel | E-mail de confirmation (US-33) ; remboursement d'une commande déjà payée (RG-20) ; avis et modération (P-01) | Pool |
+| Dossier | Comptes rendus quotidiens, veille personnelle (§10, premières entrées faites), recherche anglophone (§11), extrait du pipeline de déploiement (§8.15), cas k6 et paiement après expiration du jeu d'essai de l'achat concurrent (§9.3.2), captures (E02, E03, E05, E12, E14), bilan | L-03 (#34) |
 | Livraison | Tests de sécurité croisés et audit RGAA, v1.0.0 et restauration, diaporama, répétition | L-01, L-02, L-04, L-05 |
 
 ### 13.3 Points de vigilance
 
-- **Planning** : le panier (F-05), l'authentification (F-03), le catalogue (F-01), l'A2F (F-04), l'import des clés (F-08), la commande transactionnelle (F-06) et le back-office du catalogue (F-09) sont livrés ; le paiement simulé et l'anti-fraude (F-07) sont livrés côté API ; le back-office des commandes (F-10), les écrans du tunnel et l'e-mail de confirmation restent à faire, c'est la priorité absolue pour la suite.
-- **Recette** : aucun déploiement n'existe encore (T-04) ; la case « déployé en recette et montré lors de la démo » de la définition de terminé ne peut pas être cochée pour F-01, F-03, F-04 et F-09.
-- **Comptes du jeu d'essai et A2F** : les deux comptes à A2F du jeu d'essai (admin et un client) ont un faux secret TOTP, illisible : leur code est refusé (401, pas de 500) ; pour la démonstration, créer un compte du back-office et l'enrôler. Le jeu d'essai ne contient aucun compte du back-office utilisable sans enrôlement préalable.
+- **Planning** : les dix features prioritaires (F-01 à F-10) et la CI complète (T-03) sont fusionnées dans `main`. La priorité suivante est double : les **écrans du tunnel** (sans eux, la démonstration de l'achat passe par l'API) et le **déploiement en recette** (T-04).
+- **Recette** : aucun déploiement n'existe encore (T-04) ; la case « déployé en recette et montré lors de la démo » de la définition de terminé ne peut être cochée pour aucune feature livrée.
+- **Comptes du jeu d'essai et A2F** : les deux comptes à A2F du jeu d'essai (admin et un client) ont un faux secret TOTP, illisible : leur code est refusé (401, pas de 500). Pour la démonstration, désactiver l'A2F du compte admin en base de développement (il passe alors par l'enrôlement) ou utiliser le gestionnaire, qui s'enrôle à sa première connexion. L'enrôlement exige `TOTP_ENC_KEY` dans `api/.env.local` : sans elle, l'API répond « Erreur interne ».
 - **Proxy et adresse du client** : la limitation de débit s'appuie sur `Request::getClientIp()` ; derrière un reverse proxy (Caddy en recette), `trusted_proxies` devra être configuré par T-04, faute de quoi toutes les requêtes partageraient l'adresse du proxy.
 - **Commande (F-06)** : choix du binôme, un client n'a **qu'une commande en attente de paiement à la fois** (le CDC ne le dit pas ; cela empêche un double clic de réserver deux fois le même panier). Le paiement (F-07) devra appeler `fn_valider_commande`, arrêter le minuteur et invalider le cache du catalogue ; les écrans du tunnel (E04, E06 à E08) restent à faire.
 - **Clés de licence (F-08)** : la route d'import `/api/admin/**` est réservée au rôle **et**, depuis F-04, à une session qui a passé le second facteur (403 sinon) ; les clés du jeu d'essai ont un faux chiffré et ne se révèlent pas (erreur 500 générique), il faut importer des clés pour la démonstration ; les secrets `LICENSE_KEY_*` et `TOTP_ENC_KEY` (F-04) devront être ajoutés aux environnements GitHub de T-04.
 - **Jaquettes (F-09)** : elles sont écrites sur le disque du conteneur dans `api/public/media/jaquettes/` (dossier ignoré par Git). T-04 devra monter un **volume persistant** (ou un stockage objet) partagé par l'API et Nginx, faute de quoi les images disparaîtraient à chaque déploiement. Les images ne sont pas ré-encodées (pas de GD) ; le jeu d'essai référence des fichiers `jaquettes/jeu-NN.webp` qui n'existent pas, le front affiche alors un bloc de remplacement. La migration `Version20261126110000` (écriture sur `plateforme` pour `sk_app`) doit être jouée en recette.
-- **Paiement simulé (F-07)** : seule l'**API** est livrée ; aucun écran de paiement (E07) ni de confirmation (E08) n'existe encore dans le front, la démonstration passe par l'API. Une commande « à vérifier » garde ses clés réservées **sans limite de temps** tant que F-10 n'a pas livré la décision du back-office (valider ou annuler). Pour la démonstration, les règles « à vérifier » se déclenchent avec un compte neuf (moins de 24 h) ou une première commande : voir la matrice de seuils du §7.5. Les valeurs des seuils sont dans `api/config/services.yaml` (`sidekey.fraude.*`) et à aligner entre environnements par T-04. La migration `Version20261126120000` (index des paiements actifs) doit être jouée en recette.
+- **Paiement simulé (F-07)** : seule l'**API** est livrée ; aucun écran de paiement (E07) ni de confirmation (E08) n'existe encore dans le front, la démonstration passe par l'API. Une commande « à vérifier » garde ses clés réservées **sans limite de temps** jusqu'à la décision de l'administrateur (F-10) : la file doit être traitée. Pour la démonstration, les règles « à vérifier » se déclenchent avec un compte neuf (moins de 24 h) ou une première commande : voir la matrice de seuils du §7.5. Les valeurs des seuils sont dans `api/config/services.yaml` (`sidekey.fraude.*`) et à aligner entre environnements par T-04. La migration `Version20261126120000` (index des paiements actifs) doit être jouée en recette.
 - **CI (T-03)** : le lint du front est **oxlint** (pas ESLint) : même famille de règles, déjà en place, avertissements désormais bloquants, justifié dans l'ADR-0009. Semgrep récupère ses jeux de règles du registre à l'exécution : une indisponibilité du registre fait échouer le job (les règles de SideKey, elles, sont dans le dépôt). La couverture PHP est mesurée par instruction (pcov), pas par branche ; mesure du 30/11/2026 : 97.5 % du code de `src/`. Les audits des dépendances de développement sont informatifs, ceux de production bloquants. La règle de protection de `main` n'exige que `ci-success` : elle couvre les nouveaux jobs sans modification.
+- **Back-office des commandes (F-10)** : la migration `Version20261130090000` (statut de paiement `REMBOURSE`, fonction `fn_refuser_commande`) doit être jouée en recette. Le refus ne rembourse rien de réel (prestataire simulé). L'écran du journal d'audit n'existe pas encore : l'API est prête et testée (P-11).
+- **Outillage** : `make coverage` appelle `php` sur le poste pour contrôler le seuil, alors que PHP n'est installé que dans le conteneur ; le script se lance à la main dans le conteneur en attendant une correction du Makefile.
 - **Figma** : le plan Starter limite le fichier à 3 pages et l'outil d'automatisation à un quota mensuel, déjà atteint ; la fin des maquettes se fera à la main ou au renouvellement du quota.
 - **Dossier individuel** : les §4.3, §10, §11 et §12 doivent être personnalisés par chaque candidat.
 - **Traçabilité** : la case « Dossier de projet complété » de C-03 a été cochée avant que le dossier n'existe ; elle est devenue vraie avec la fusion de la PR #41.
