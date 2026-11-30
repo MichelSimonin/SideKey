@@ -1,0 +1,108 @@
+# Règles Semgrep propres à SideKey (T-03). Elles complètent les jeux du registre (p/php, p/security-audit) en automatisant
+# ce que docs/architecture/architecture-couches.md §1.1 appelait « vérifié en revue » et ce que le dossier de projet promet
+# (§7.2 : requêtes paramétrées, pas de désérialisation, pas de commande système).
+# Tests des règles : `semgrep --test semgrep` (fichier semgrep/sidekey.php, étape « Règles Semgrep » de la CI).
+rules:
+  # --- Injection SQL (OWASP A03) ------------------------------------------------------------------------------------------
+  - id: sidekey-sql-concatenation
+    languages: [php]
+    severity: ERROR
+    message: >-
+      Requête DBAL construite par concaténation : toute valeur doit passer par un paramètre lié (:nom) ; un fragment de SQL
+      dynamique qui vient de constantes du code se justifie par un commentaire « nosemgrep » et sa raison.
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+      owasp: "A03:2021 - Injection"
+    patterns:
+      - pattern-either:
+          - pattern: $C->fetchOne($A . $B, ...)
+          - pattern: $C->fetchAssociative($A . $B, ...)
+          - pattern: $C->fetchAllAssociative($A . $B, ...)
+          - pattern: $C->fetchFirstColumn($A . $B, ...)
+          - pattern: $C->executeStatement($A . $B, ...)
+          - pattern: $C->executeQuery($A . $B, ...)
+          - pattern: $C->fetchOne("...$VAR...", ...)
+          - pattern: $C->fetchAssociative("...$VAR...", ...)
+          - pattern: $C->fetchAllAssociative("...$VAR...", ...)
+          - pattern: $C->fetchFirstColumn("...$VAR...", ...)
+          - pattern: $C->executeStatement("...$VAR...", ...)
+          - pattern: $C->executeQuery("...$VAR...", ...)
+      # Une constante de classe suivie d'un texte littéral (self::SELECT.' WHERE id = :id') est un fragment du code, pas une saisie
+      - pattern-not: $C->$M(self::$K . '...', ...)
+      - pattern-not: $C->$M(self::$K . "...", ...)
+
+  # --- Fonctions dangereuses ----------------------------------------------------------------------------------------------
+  - id: sidekey-unserialize
+    languages: [php]
+    severity: ERROR
+    message: >-
+      unserialize() sur une donnée extérieure permet l'injection d'objets (A08). Les caches Redis de SideKey stockent du JSON,
+      jamais de PHP sérialisé.
+    metadata:
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+    pattern: unserialize(...)
+
+  - id: sidekey-commande-systeme
+    languages: [php]
+    severity: ERROR
+    message: >-
+      Exécution de commande système ou de code dynamique : aucune de ces fonctions n'a sa place dans l'API (injection de commande).
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+    pattern-either:
+      - pattern: exec(...)
+      - pattern: shell_exec(...)
+      - pattern: system(...)
+      - pattern: passthru(...)
+      - pattern: popen(...)
+      - pattern: eval(...)
+      - pattern: assert($STR, ...)
+    pattern-not: assert($X instanceof $Y)
+
+  - id: sidekey-hachage-faible
+    languages: [php]
+    severity: ERROR
+    message: >-
+      md5() et sha1() ne protègent rien (A02) : mot de passe en argon2id (PasswordHasher), empreinte en SHA-256 ou HMAC-SHA256.
+    metadata:
+      cwe: "CWE-328: Use of Weak Hash"
+    pattern-either:
+      - pattern: md5(...)
+      - pattern: sha1(...)
+
+  - id: sidekey-aleatoire-non-cryptographique
+    languages: [php]
+    severity: ERROR
+    message: >-
+      rand(), mt_rand() et uniqid() sont prévisibles : un jeton, un identifiant ou un secret se tire avec random_bytes() ou
+      random_int().
+    metadata:
+      cwe: "CWE-338: Use of Cryptographically Weak PRNG"
+    pattern-either:
+      - pattern: rand(...)
+      - pattern: mt_rand(...)
+      - pattern: uniqid(...)
+
+  # --- Couches (architecture-couches.md §1.1) ------------------------------------------------------------------------------
+  - id: sidekey-couche-controleur-repository
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      Un contrôleur n'injecte jamais un repository : il appelle un service (couche métier). Voir architecture-couches.md §1.1.
+    paths:
+      include:
+        - "api/src/Controller/**"
+        - "src/Controller/**"
+    pattern-regex: '^use App\\Repository\\'
+
+  - id: sidekey-couche-service-http
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      Un service ne voit jamais la requête HTTP ni ne fabrique de réponse : la couche métier ignore HTTP. Voir
+      architecture-couches.md §1.1.
+    paths:
+      include:
+        - "api/src/Service/**"
+        - "src/Service/**"
+    pattern-regex: '^use Symfony\\Component\\HttpFoundation\\(Request|RequestStack|Response|JsonResponse)\b'

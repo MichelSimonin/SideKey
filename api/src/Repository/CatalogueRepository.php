@@ -57,6 +57,7 @@ final class CatalogueRepository implements CatalogueRecherche
             )
             SQL;
 
+        // nosemgrep: sidekey-sql-concatenation (toutes les valeurs sont des paramètres liés ; $base ne contient que du SQL du code et des conditions à paramètres)
         $total = (int) $this->connexion->fetchOne($base.' SELECT count(*) FROM b', $params, $types);
 
         // Hors du dernier résultat, inutile de lire la page : la liste est vide.
@@ -66,6 +67,7 @@ final class CatalogueRepository implements CatalogueRecherche
             $params['decalage'] = $filtres->decalage();
             $types['limite'] = ParameterType::INTEGER;
             $types['decalage'] = ParameterType::INTEGER;
+            // nosemgrep: sidekey-sql-concatenation (tri : clauseSql() est une liste blanche d'énumération ; LIMIT et OFFSET sont liés)
             $lignes = $this->connexion->fetchAllAssociative(
                 $base.' SELECT b.slug, b.titre, b.pegi, b.jaquette, (b.prix_min * 100)::integer AS prix_min_centimes, b.plateformes::text AS plateformes,'
                 .' b.disponible, b.note_moyenne, b.nombre_avis FROM b ORDER BY '.$filtres->tri->clauseSql().' LIMIT :limite OFFSET :decalage',
