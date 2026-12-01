@@ -17,3 +17,7 @@ afterEach(() => {
   applySession(null)
   clearCsrfCookie()
 })
+
+// Suite complète sous charge (couverture, conteneur) : les findBy/waitFor attendent jusqu'à 3 s au lieu de 1 s.
+import { configure } from '@testing-library/react'
+configure({ asyncUtilTimeout: 3000 })

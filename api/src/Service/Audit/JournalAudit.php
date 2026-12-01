@@ -26,6 +26,14 @@ interface JournalAudit
     public const PAIEMENT_A_REMBOURSER = 'PAIEMENT_A_REMBOURSER';
     public const COMMANDE_VALIDEE = 'COMMANDE_VALIDEE';
     public const COMMANDE_REMBOURSEE = 'COMMANDE_REMBOURSEE';
+    // Espace client (P-05, P-06), comptes et avis (US-55, P-01)
+    public const PROFIL_MODIFIE = 'PROFIL_MODIFIE';
+    public const DONNEES_EXPORTEES = 'DONNEES_EXPORTEES';
+    public const COMPTE_ANONYMISE = 'COMPTE_ANONYMISE';
+    public const A2F_DESACTIVATION = 'A2F_DESACTIVATION';
+    public const ROLE_MODIFIE = 'ROLE_MODIFIE';
+    public const AVIS_PUBLIE = 'AVIS_PUBLIE';
+    public const AVIS_REFUSE = 'AVIS_REFUSE';
 
     /** Toutes les actions tracées : seules valeurs acceptées par le filtre de consultation du journal (F-10). */
     public const ACTIONS = [
@@ -33,6 +41,8 @@ interface JournalAudit
         self::CATALOGUE_CREATION, self::CATALOGUE_MODIFICATION, self::CATALOGUE_SUPPRESSION,
         self::PAIEMENT_ACCEPTE, self::PAIEMENT_REFUSE, self::PAIEMENT_BLOQUE, self::COMMANDE_A_VERIFIER, self::PAIEMENT_A_REMBOURSER,
         self::COMMANDE_VALIDEE, self::COMMANDE_REMBOURSEE,
+        self::PROFIL_MODIFIE, self::DONNEES_EXPORTEES, self::COMPTE_ANONYMISE, self::A2F_DESACTIVATION,
+        self::ROLE_MODIFIE, self::AVIS_PUBLIE, self::AVIS_REFUSE,
     ];
 
     public function tracer(string $action, string $ressource, ?string $ressourceId, ?string $utilisateurId, ?string $adresseIp): void;

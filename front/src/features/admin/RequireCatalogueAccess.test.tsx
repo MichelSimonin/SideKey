@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, USER } from '../../test/helpers'
-import { PLATFORMS, PUBLISHERS, renderAt, stubServer } from './adminTestKit'
+import { DASHBOARD, PLATFORMS, PUBLISHERS, renderAt, stubServer } from './adminTestKit'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -19,7 +19,8 @@ describe('accès au back-office', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/connexion')
-    expect(calls).toHaveLength(0)
+    // Aucune requête d'administration ; la page de connexion lit seulement le panier du visiteur (en-tête).
+    expect(calls.filter((call) => call.path !== 'panier')).toHaveLength(0)
   })
 
   it('refuse un client connecté sans lui envoyer aucune donnée', async () => {
@@ -41,20 +42,17 @@ describe('accès au back-office', () => {
     expect(calls).toHaveLength(0)
   })
 
-  it('ouvre le back-office à un gestionnaire et lui montre le lien « Administration »', async () => {
-    stubServer(({ path }) => {
-      if (path.startsWith('admin/jeux')) return jsonResponse({ jeux: [], page: 1, nombrePages: 1, total: 0 })
-      return undefined
-    })
+  it('ouvre le back-office d’un gestionnaire sur le tableau de bord et lui montre le lien « Administration »', async () => {
+    stubServer(({ path }) => (path === 'admin/tableau-de-bord' ? jsonResponse(DASHBOARD) : undefined))
 
     renderAt('/admin')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Jeux et offres' })).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin/jeux')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tableau de bord' })).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin/tableau-de-bord')
     expect(screen.getByRole('link', { name: 'Administration' })).toHaveAttribute('href', '/admin')
     const nav = screen.getByRole('navigation', { name: "Sections de l'administration" })
     expect(nav).toHaveTextContent('Éditeurs')
-    expect(screen.getByRole('link', { name: 'Jeux et offres' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Tableau de bord' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('signale la section active de la navigation', async () => {

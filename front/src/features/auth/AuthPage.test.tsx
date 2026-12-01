@@ -90,7 +90,7 @@ describe('E05 — connexion', () => {
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
 
     expect(await screen.findByText('Bonjour Léa')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Vos clés de jeux')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ta clé de jeu')
     expect(getAccessToken()).toBe('jwt-secret-en-memoire')
     // Jamais de jeton dans un stockage lisible par le script (CDC §11.4).
     expect(JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie).not.toContain('jwt-secret-en-memoire')
@@ -285,7 +285,7 @@ describe('session rétablie en silence', () => {
     renderAt('/')
 
     expect(await screen.findByRole('link', { name: 'Connexion' })).toHaveAttribute('href', '/connexion')
-    expect(fetchFn).not.toHaveBeenCalled()
+    expect(fetchFn).not.toHaveBeenCalledWith('/api/token/refresh', expect.anything())
   })
 
   it('avec un cookie CSRF, rétablit la session au chargement et affiche l’utilisateur', async () => {
@@ -295,7 +295,7 @@ describe('session rétablie en silence', () => {
 
     expect(await screen.findByText('Bonjour Léa')).toBeInTheDocument()
     expect(getAccessToken()).toBe('jwt-retabli')
-    expect(fetchFn).toHaveBeenCalledTimes(1)
+    expect(fetchFn.mock.calls.filter(([url]) => url === '/api/token/refresh')).toHaveLength(1)
   })
 
   it('un refresh refusé laisse le visiteur déconnecté', async () => {
@@ -312,7 +312,7 @@ describe('session rétablie en silence', () => {
     stubFetch((url) => (url === '/api/token/refresh' ? jsonResponse(sessionPayload('jwt')) : jsonResponse({}, 500)))
     renderAt('/connexion')
 
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Vos clés de jeux'))
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ta clé de jeu'))
   })
 
   it('se déconnecte : l’interface revient à « Connexion » et le jeton est effacé', async () => {

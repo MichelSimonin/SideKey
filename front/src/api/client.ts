@@ -158,6 +158,8 @@ export type RequestOptions = {
    * que les routes /api/connexion/a2f. Il reste en mémoire dans le composant qui le détient. Pas de rafraîchissement sur 401.
    */
   bearer?: string
+  /** En-têtes supplémentaires (par exemple Idempotency-Key pour le paiement, F-07). */
+  headers?: Record<string, string>
 }
 
 /**
@@ -167,11 +169,11 @@ export type RequestOptions = {
  * est effacée et l'erreur 401 remonte (l'interface renvoie vers la connexion).
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, fetchFn = fetch, signal, bearer } = options
+  const { method = 'GET', body, fetchFn = fetch, signal, bearer, headers: extraHeaders = {} } = options
 
   const send = (): Promise<Response> => {
     const token = bearer ?? getAccessToken()
-    const headers: Record<string, string> = apiHeaders()
+    const headers: Record<string, string> = { ...apiHeaders(), ...extraHeaders }
     // FormData (téléversement) : le navigateur fixe lui-même le Content-Type multipart et sa frontière.
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData
     if (body !== undefined && !isForm) {

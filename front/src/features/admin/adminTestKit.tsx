@@ -5,7 +5,7 @@ import App from '../../App'
 import type { CurrentUser } from '../../api/types'
 import { jsonResponse, sessionPayload, setCsrfCookie, USER } from '../../test/helpers'
 import { LocationProbe } from '../../test/LocationProbe'
-import type { AdminGame, AdminOffer, GenreOption, Platform, Publisher } from './types'
+import type { AdminGame, AdminOffer, Dashboard, GenreOption, Platform, Publisher } from './types'
 
 /** Outillage des tests du back-office (F-09) : faux serveur HTTP, session de gestionnaire, jeux de données. */
 
@@ -53,6 +53,20 @@ export const GAME: AdminGame = {
   descriptions: { fr: 'Une description française assez longue.', en: 'A long enough English description.' },
   genres: ['action'],
   offres: [OFFER],
+}
+
+export const DASHBOARD: Dashboard = {
+  chiffreAffairesJour: '120.00',
+  chiffreAffairesHier: '100.00',
+  commandesJour: 4,
+  commandesEnAttenteJour: 1,
+  aVerifier: 2,
+  offresStockBas: 1,
+  ventes: ['2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01'].map((jour, i) => ({
+    jour,
+    montant: i === 6 ? '120.00' : `${(i + 1) * 10}.00`,
+  })),
+  stockBas: [{ offreId: 'offre-1', jeu: 'Aube Écarlate', plateforme: 'Steam', stock: 2, seuil: 5 }],
 }
 
 export type Request = { method: string; path: string; body: unknown; init: RequestInit }

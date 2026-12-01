@@ -120,7 +120,66 @@ final class A2fService
             throw new A2fEtatIncompatibleException(A2fEtatIncompatibleException::NON_ACTIVE);
         }
         $this->limiter($compte);
+        $this->controlerSaisie($compte, $saisie, $ip);
+        $this->revoquerJetonIntermediaire($jetonIntermediaireJti, $jetonIntermediaireExp);
 
+        return $this->sessions->ouvrir($compte, a2fValide: true);
+    }
+
+    /**
+     * Espace client (P-06) : active l'A2F facultative d'un compte déjà connecté avec le premier code, et renvoie les 10
+     * codes de secours à montrer une seule fois. Pas de nouvelle session : le client reste connecté.
+     *
+     * @return list<string> codes de secours en clair, jamais stockés ainsi
+     *
+     * @throws TropDeTentativesException     trop de tentatives (429)
+     * @throws A2fEtatIncompatibleException  A2F déjà active ou aucun enrôlement commencé (409)
+     * @throws CodeA2fInvalideException      code faux, expiré ou déjà utilisé (401)
+     */
+    public function activerDepuisEspaceClient(Compte $compte, string $code, string $ip): array
+    {
+        if ($compte->a2fActive) {
+            throw new A2fEtatIncompatibleException(A2fEtatIncompatibleException::DEJA_ACTIVE);
+        }
+        $this->limiter($compte);
+
+        $chiffre = $this->donnees->secretChiffre($compte->id) ?? throw new A2fEtatIncompatibleException(A2fEtatIncompatibleException::ENROLEMENT_ABSENT);
+        if (!$this->codeTotpValide($compte, $chiffre, $code)) {
+            $this->echec($compte, $ip);
+            throw new CodeA2fInvalideException();
+        }
+
+        $codes = CodesSecours::generer();
+        $hasher = $this->hashers->getPasswordHasher(Utilisateur::class);
+        $hachages = array_map(static fn (string $c): string => $hasher->hash((string) CodesSecours::normaliser($c)), $codes);
+        if (!$this->donnees->activer($compte->id, $hachages)) {
+            throw new A2fEtatIncompatibleException(A2fEtatIncompatibleException::DEJA_ACTIVE);
+        }
+        $this->audit->tracer(JournalAudit::A2F_ACTIVATION, 'utilisateur', $compte->id, $compte->id, $ip);
+
+        return $codes;
+    }
+
+    /**
+     * Vérifie un code (TOTP ou de secours) d'un compte à A2F active, sans ouvrir de session : sert à confirmer une action
+     * sensible (désactivation de l'A2F, US-22).
+     *
+     * @throws TropDeTentativesException    trop de tentatives (429)
+     * @throws A2fEtatIncompatibleException le compte n'a pas d'A2F active (409)
+     * @throws CodeA2fInvalideException     code faux, expiré, déjà utilisé (401)
+     */
+    public function verifierCode(Compte $compte, string $saisie, string $ip): void
+    {
+        if (!$compte->a2fActive) {
+            throw new A2fEtatIncompatibleException(A2fEtatIncompatibleException::NON_ACTIVE);
+        }
+        $this->limiter($compte);
+        $this->controlerSaisie($compte, $saisie, $ip);
+    }
+
+    /** Code TOTP à 6 chiffres ou code de secours ; un échec est tracé et refusé (401). */
+    private function controlerSaisie(Compte $compte, string $saisie, string $ip): void
+    {
         $saisie = str_replace(' ', '', $saisie);
         $secoursUtilise = false;
         if (1 === preg_match('/^[0-9]{6}$/', $saisie)) {
@@ -139,9 +198,6 @@ final class A2fService
         if ($secoursUtilise) {
             $this->audit->tracer(JournalAudit::A2F_CODE_SECOURS, 'utilisateur', $compte->id, $compte->id, $ip);
         }
-        $this->revoquerJetonIntermediaire($jetonIntermediaireJti, $jetonIntermediaireExp);
-
-        return $this->sessions->ouvrir($compte, a2fValide: true);
     }
 
     private function limiter(Compte $compte): void

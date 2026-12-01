@@ -42,6 +42,8 @@ export type ApiErrorBody = {
   raison?: string
   /** Version actuelle d'une offre modifiée par un collègue (409 du verrouillage optimiste, F-09). */
   versionActuelle?: number
+  /** Référence de la commande déjà en attente de paiement (409 commande_en_cours, F-06). */
+  reference?: string
 }
 
 /** POST /api/connexion/a2f/enrolement : le secret du QR code, montré une seule fois. */

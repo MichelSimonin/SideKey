@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { Navigate, NavLink } from 'react-router-dom'
+import { Navigate, NavLink, useLocation } from 'react-router-dom'
 import { LoginForm } from './LoginForm'
+import { safeReturnPath } from './returnPath'
 import { RegisterForm } from './RegisterForm'
 import { useAuth } from './useAuth'
 
@@ -11,13 +12,14 @@ import { useAuth } from './useAuth'
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useTranslation()
   const { status } = useAuth()
+  const { state } = useLocation()
 
   if (status === 'loading') {
     // Session en cours de rétablissement : on n'affiche pas un formulaire que l'on redirigerait aussitôt.
     return <p role="status">{t('auth.loading')}</p>
   }
   if (status === 'authenticated') {
-    return <Navigate to="/" replace />
+    return <Navigate to={safeReturnPath(state)} replace />
   }
 
   return (

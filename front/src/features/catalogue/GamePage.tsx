@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { useRequest } from '../../hooks/useRequest'
 import { toSupportedLanguage } from '../../i18n/config'
+import { useCart } from '../panier/useCart'
+import { ReviewsSection } from '../avis/ReviewsSection'
 import { addToCart, fetchGame } from './catalogueApi'
 import { Cover } from './Cover'
 import { formatDate, formatPrice, formatRating } from './format'
@@ -44,14 +46,24 @@ export function GamePage() {
   const data = game.data
   return (
     <article className="game">
-      <p>
-        <Link to="/catalogue">{t('game.back')}</Link>
-      </p>
+      <nav aria-label={t('game.breadcrumb')}>
+        <ol className="crumbs">
+          <li>
+            <Link to="/">{t('game.home')}</Link>
+          </li>
+          <li>
+            <Link to="/catalogue">{t('header.catalogue')}</Link>
+          </li>
+          <li aria-current="page">{data.titre}</li>
+        </ol>
+      </nav>
       <div className="game-layout">
         <Cover path={data.jaquette} title={data.titre} />
         <div>
           <h1>{data.titre}</h1>
-          <p className="badge">{t('game.pegi', { age: data.pegi })}</p>
+          <p>
+            <span className={data.pegi === 18 ? 'badge badge-pegi18' : 'badge'}>{t('game.pegi', { age: data.pegi })}</span>
+          </p>
           <dl className="game-facts">
             <dt>{t('game.publisher')}</dt>
             <dd>{data.editeur}</dd>
@@ -73,18 +85,18 @@ export function GamePage() {
               ? t('game.noReviews')
               : t('game.rating', { rating: formatRating(data.noteMoyenne, language), count: data.nombreAvis })}
           </p>
+          <section aria-labelledby="offers-title">
+            <h2 id="offers-title">{t('game.offers')}</h2>
+            <ul className="offers">
+              {data.offres.map((offer) => (
+                <Offer key={offer.offreId} offer={offer} title={data.titre} language={language} />
+              ))}
+            </ul>
+          </section>
           <p className="game-description">{data.description}</p>
         </div>
       </div>
-
-      <section aria-labelledby="offers-title">
-        <h2 id="offers-title">{t('game.offers')}</h2>
-        <ul className="offers">
-          {data.offres.map((offer) => (
-            <Offer key={offer.offreId} offer={offer} title={data.titre} language={language} />
-          ))}
-        </ul>
-      </section>
+      <ReviewsSection slug={data.slug} />
     </article>
   )
 }
@@ -93,12 +105,13 @@ function Offer({ offer, title, language }: { offer: GameOffer; title: string; la
   const { t } = useTranslation()
   const [state, setState] = useState<'idle' | 'pending' | 'added' | 'error'>('idle')
   const [message, setMessage] = useState('')
+  const { replace } = useCart()
   const available = offer.stock > 0
 
   async function add() {
     setState('pending')
     try {
-      await addToCart(offer.offreId)
+      replace(await addToCart(offer.offreId))
       setState('added')
       setMessage(t('game.added'))
     } catch (error) {
@@ -110,22 +123,30 @@ function Offer({ offer, title, language }: { offer: GameOffer; title: string; la
 
   return (
     <li className="offer">
-      <h3>{offer.plateformeLibelle}</h3>
-      <p className="game-price">{formatPrice(offer.prix, language)}</p>
-      <p className={available ? 'stock stock-ok' : 'stock stock-out'}>
-        {available ? t('game.stock', { count: offer.stock }) : t('game.outOfStock')}
-      </p>
+      <div>
+        <h3>{offer.plateformeLibelle}</h3>
+        <p className={!available ? 'stock stock-out' : offer.stock <= 3 ? 'stock stock-low' : 'stock stock-ok'}>
+          {available ? t('game.stock', { count: offer.stock }) : t('game.outOfStock')}
+        </p>
+      </div>
+      <p className="offer-price">{formatPrice(offer.prix, language)}</p>
       <button
         type="button"
-        className="btn"
+        className="btn btn-small"
         disabled={!available || state === 'pending'}
         aria-label={t('game.addToCartFor', { title, platform: offer.plateformeLibelle })}
         onClick={() => void add()}
       >
         {state === 'pending' ? t('game.adding') : t('game.addToCart')}
       </button>
-      <p role={state === 'error' ? 'alert' : 'status'} className={state === 'error' ? 'field-error' : undefined}>
+      <p role={state === 'error' ? 'alert' : 'status'} className={state === 'error' ? 'field-error offer-message' : 'offer-message'}>
         {state === 'added' || state === 'error' ? message : ''}
+        {state === 'added' ? (
+          <>
+            {' '}
+            <Link to="/panier">{t('game.seeCart')}</Link>
+          </>
+        ) : null}
       </p>
     </li>
   )

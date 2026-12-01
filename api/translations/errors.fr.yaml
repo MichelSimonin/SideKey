@@ -40,6 +40,10 @@ error:
     a2f_deja_active: "La double authentification est déjà activée sur ce compte."
     a2f_non_active: "La double authentification n'est pas activée sur ce compte."
     a2f_enrolement_absent: "Aucun enrôlement en cours : recommencez la configuration."
+    mot_de_passe_actuel_incorrect: 'Mot de passe incorrect.'
+    a2f_obligatoire: "La double authentification est obligatoire pour ce compte : elle ne peut pas être retirée."
+    utilisateur_introuvable: "Ce compte n'existe pas."
+    role_soi_meme: 'Vous ne pouvez pas changer votre propre rôle.'
     # Commandes (F-06)
     compte_non_verifie: 'Vérifiez votre adresse e-mail avant de commander.'
     panier_vide: 'Votre panier est vide.'
@@ -79,3 +83,6 @@ error:
     paiement_idempotence_conflit: 'Cette clé de paiement a déjà été utilisée pour une autre commande.'
     paiement_indisponible: 'Le paiement est momentanément indisponible. Aucun débit n''a été effectué : réessayez dans un instant.'
     commande_non_payable: "Cette commande ne peut plus être payée : elle a déjà été payée, est en cours de vérification, a expiré ou a été annulée."
+    # Avis (P-01)
+    avis_achat_requis: "Vous pourrez donner votre avis sur ce jeu après l'avoir acheté."
+    avis_introuvable: "Cet avis n'existe pas."
