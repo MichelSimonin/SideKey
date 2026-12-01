@@ -1,4 +1,5 @@
 import { apiRequest } from '../../api/client'
+import type { Cart } from '../panier/cartApi'
 import { toApiQuery } from './filtersUrl'
 import type { CatalogueFilters, FilterValues, GameDetail, GamePage } from './types'
 
@@ -20,6 +21,6 @@ export function fetchFilterValues(options: Options = {}): Promise<FilterValues> 
 }
 
 /** POST /api/panier/lignes (F-05) : ajoute une clé de l'offre au panier. Le prix et le stock sont revérifiés par l'API. */
-export function addToCart(offerId: string, options: Options = {}): Promise<unknown> {
-  return apiRequest('panier/lignes', { method: 'POST', body: { offreId: offerId, quantite: 1 }, ...options })
+export function addToCart(offerId: string, options: Options = {}): Promise<Cart> {
+  return apiRequest<Cart>('panier/lignes', { method: 'POST', body: { offreId: offerId, quantite: 1 }, ...options })
 }

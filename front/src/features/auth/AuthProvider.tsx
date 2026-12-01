@@ -88,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       startEnrolment: (token: string) => authApi.startEnrolment(token),
       confirmEnrolment,
       openSession,
+      updateUser: setUser,
     }),
     [status, user, login, register, verifyCode, confirmEnrolment, openSession],
   )

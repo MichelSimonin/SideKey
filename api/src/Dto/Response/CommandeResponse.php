@@ -29,6 +29,7 @@ final class CommandeResponse
             'lignes' => array_map(static fn (LigneCommandeDetail $l): array => [
                 'offreId' => $l->offreId,
                 'titre' => $l->titre,
+                'slug' => $l->slug,
                 'plateforme' => $l->plateforme,
                 'quantite' => $l->quantite,
                 'prixUnitaire' => PanierResponse::montant($l->prixUnitaireCentimes),

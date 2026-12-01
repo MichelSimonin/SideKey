@@ -156,11 +156,11 @@ final class CommandeRepository implements Commandes
 
         $lignes = array_map(
             static fn (array $l): LigneCommandeDetail => new LigneCommandeDetail(
-                (string) $l['offre_id'], (string) $l['titre'], (string) $l['plateforme'], (int) $l['quantite'], (int) $l['prix'], $cles[(string) $l['id']] ?? [],
+                (string) $l['offre_id'], (string) $l['titre'], (string) $l['plateforme'], (int) $l['quantite'], (int) $l['prix'], $cles[(string) $l['id']] ?? [], (string) $l['slug'],
             ),
             $this->connexion->fetchAllAssociative(
                 <<<'SQL'
-                    SELECT l.id::text AS id, l.offre_id::text AS offre_id, j.titre, p.libelle AS plateforme, l.quantite,
+                    SELECT l.id::text AS id, l.offre_id::text AS offre_id, j.titre, j.slug, p.libelle AS plateforme, l.quantite,
                            (l.prix_unitaire * 100)::integer AS prix
                       FROM ligne_commande l
                       JOIN offre o      ON o.id = l.offre_id

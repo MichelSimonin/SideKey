@@ -39,6 +39,10 @@ error:
     a2f_deja_active: 'Two-factor authentication is already enabled on this account.'
     a2f_non_active: 'Two-factor authentication is not enabled on this account.'
     a2f_enrolement_absent: 'No enrolment in progress: start the setup again.'
+    mot_de_passe_actuel_incorrect: 'Incorrect password.'
+    a2f_obligatoire: 'Two-factor authentication is mandatory for this account: it cannot be turned off.'
+    utilisateur_introuvable: 'This account does not exist.'
+    role_soi_meme: 'You cannot change your own role.'
     # Orders (F-06)
     compte_non_verifie: 'Verify your email address before ordering.'
     panier_vide: 'Your cart is empty.'
@@ -78,3 +82,6 @@ error:
     paiement_idempotence_conflit: 'This payment key has already been used for another order.'
     paiement_indisponible: 'Payment is temporarily unavailable. You have not been charged: try again in a moment.'
     commande_non_payable: 'This order can no longer be paid: it has already been paid, is under review, has expired or was cancelled.'
+    # Avis (P-01)
+    avis_achat_requis: "You can review this game once you have bought it."
+    avis_introuvable: "This review does not exist."

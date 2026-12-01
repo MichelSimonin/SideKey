@@ -5,6 +5,12 @@ import type {
   AdminOffer,
   AdminOrder,
   AdminOrderPage,
+  AdminAccountPage,
+  AuditCriteria,
+  Dashboard,
+  Role,
+  AuditPage,
+  ImportReport,
   GameInput,
   GameStatus,
   GenreOption,
@@ -150,4 +156,45 @@ export function approveOrder(reference: string, options: Options = {}): Promise<
 /** File « à vérifier » : la commande est remboursée, ses clés reviennent en stock. */
 export function rejectOrder(reference: string, options: Options = {}): Promise<AdminOrder> {
   return apiRequest<AdminOrder>(`admin/commandes/${id(reference)}/refus`, { method: 'POST', ...options })
+}
+
+// --- Import de clés (F-08, écran E13) -----------------------------------------------------------------
+
+/** POST /api/admin/offres/{offreId}/cles : envoi multipart du CSV ; les clés sont chiffrées par l'API. */
+export function importKeys(offerId: string, file: File, options: Options = {}): Promise<ImportReport> {
+  const form = new FormData()
+  form.append('fichier', file)
+  return apiRequest<ImportReport>(`admin/offres/${id(offerId)}/cles`, { method: 'POST', body: form, ...options })
+}
+
+// --- Journal d'audit (F-10, P-11) --------------------------------------------------------------------
+
+export function fetchAuditLog(criteria: AuditCriteria, options: Options = {}): Promise<AuditPage> {
+  const params = new URLSearchParams()
+  if (criteria.action !== '') params.set('action', criteria.action)
+  if (criteria.auteur.trim() !== '') params.set('auteur', criteria.auteur.trim())
+  if (criteria.du !== '') params.set('du', criteria.du)
+  if (criteria.au !== '') params.set('au', criteria.au)
+  if (criteria.page > 1) params.set('page', String(criteria.page))
+  const query = params.toString()
+  return apiRequest<AuditPage>(`admin/journal-audit${query === '' ? '' : `?${query}`}`, options)
+}
+
+// --- Tableau de bord (P-12) et comptes (US-55) ----------------------------------------------------------
+
+export function fetchDashboard(options: Options = {}): Promise<Dashboard> {
+  return apiRequest<Dashboard>('admin/tableau-de-bord', options)
+}
+
+export function fetchAccounts(criteria: { q: string; page: number }, options: Options = {}): Promise<AdminAccountPage> {
+  const params = new URLSearchParams()
+  if (criteria.q.trim() !== '') params.set('q', criteria.q.trim())
+  if (criteria.page > 1) params.set('page', String(criteria.page))
+  const query = params.toString()
+  return apiRequest<AdminAccountPage>(`admin/utilisateurs${query === '' ? '' : `?${query}`}`, options)
+}
+
+/** PUT /api/admin/utilisateurs/{id}/role : remplace le rôle ; l'API refuse de changer son propre rôle (409). */
+export function changeRole(accountId: string, role: Role, options: Options = {}): Promise<void> {
+  return apiRequest<void>(`admin/utilisateurs/${id(accountId)}/role`, { method: 'PUT', body: { role }, ...options })
 }

@@ -209,7 +209,7 @@ final class CommandeControllerTest extends ClesWebTestCase
 
         $this->passer($jeton);
         self::assertSame(422, $this->etat()['statut']);
-        self::assertSame(['message' => 'Votre panier contient un jeu PEGI 18 : confirmez que vous êtes majeur pour commander.'], $this->etat()['corps']);
+        self::assertSame(['message' => 'Votre panier contient un jeu PEGI 18 : confirmez que vous êtes majeur pour commander.', 'raison' => 'majorite_non_confirmee'], $this->etat()['corps']);
 
         $this->passer($jeton, majeur: true);
         self::assertSame(201, $this->etat()['statut']);

@@ -14,6 +14,7 @@ final class LigneCommandeDetail
         public readonly int $quantite,
         public readonly int $prixUnitaireCentimes,
         public readonly array $cles,
+        public readonly string $slug = '',
     ) {
     }
 

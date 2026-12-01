@@ -16,4 +16,10 @@ final class MajoriteNonConfirmeeException extends ExceptionMetier
     {
         return 422;
     }
+
+    /** Le front reconnaît le cas sans lire le message : il affiche alors la case de confirmation (RG-13). */
+    public function details(): array
+    {
+        return ['raison' => 'majorite_non_confirmee'];
+    }
 }

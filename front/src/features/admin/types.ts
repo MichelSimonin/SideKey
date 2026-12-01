@@ -111,3 +111,61 @@ export type AdminOrder = {
   paiements: Array<{ statut: string; codeRetour: string | null; derniersChiffres: string | null; creeLe: string }>
   historique: Array<{ ancienStatut: OrderStatus | null; nouveauStatut: OrderStatus; auteur: string | null; le: string }>
 }
+
+/** Journal d'audit et gestion des comptes (US-55, US-57) : ADMIN seul, avec A2F. */
+export const AUDIT_PERMISSION = 'gerer_roles_et_audit'
+/** Modération des avis (US-42) : MODERATEUR et ADMIN. */
+export const MODERATION_PERMISSION = 'moderer'
+
+/** Actions tracées par l'API (JournalAudit::ACTIONS) : liste blanche du filtre. */
+export const AUDIT_ACTIONS = [
+  'REVELATION_CLE', 'IMPORT_CLES', 'A2F_ACTIVATION', 'A2F_CODE_SECOURS_UTILISE', 'A2F_ECHEC',
+  'CATALOGUE_CREATION', 'CATALOGUE_MODIFICATION', 'CATALOGUE_SUPPRESSION',
+  'PAIEMENT_ACCEPTE', 'PAIEMENT_REFUSE', 'PAIEMENT_BLOQUE', 'COMMANDE_A_VERIFIER', 'PAIEMENT_A_REMBOURSER',
+  'COMMANDE_VALIDEE', 'COMMANDE_REMBOURSEE',
+  'PROFIL_MODIFIE', 'DONNEES_EXPORTEES', 'COMPTE_ANONYMISE', 'A2F_DESACTIVATION',
+  'ROLE_MODIFIE', 'AVIS_PUBLIE', 'AVIS_REFUSE',
+] as const
+
+export type AuditEntry = { id: string; action: string; ressource: string; ressourceId: string | null; auteur: string | null; le: string }
+export type AuditPage = { entrees: AuditEntry[]; total: number; page: number; nombrePages: number }
+export type AuditCriteria = { action: string; auteur: string; du: string; au: string; page: number }
+
+/** Rapport d'un import de clés (F-08) : une ligne refusée est désignée par son numéro, jamais par sa valeur. */
+export type ImportReport = {
+  id: string
+  fichier: string
+  statut: string
+  lignes: number
+  acceptees: number
+  doublons: number
+  erreurs: number
+  refus: Array<{ ligne: number; motif: 'format' | 'doublon_fichier' | 'doublon_stock' }>
+}
+
+/** Tableau de bord (P-12, E11) : montants en chaînes décimales calculées par l'API. */
+export type Dashboard = {
+  chiffreAffairesJour: string
+  chiffreAffairesHier: string
+  commandesJour: number
+  commandesEnAttenteJour: number
+  aVerifier: number
+  offresStockBas: number
+  ventes: Array<{ jour: string; montant: string }>
+  stockBas: Array<{ offreId: string; jeu: string; plateforme: string; stock: number; seuil: number }>
+}
+
+export const ROLES = ['CLIENT', 'MODERATEUR', 'GESTIONNAIRE', 'ADMIN'] as const
+export type Role = (typeof ROLES)[number]
+
+export type AdminAccount = {
+  id: string
+  prenom: string
+  nom: string
+  email: string
+  roles: Role[]
+  a2fActive: boolean
+  actif: boolean
+  derniereConnexion: string | null
+}
+export type AdminAccountPage = { comptes: AdminAccount[]; total: number; page: number; nombrePages: number }

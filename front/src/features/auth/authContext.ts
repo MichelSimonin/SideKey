@@ -16,6 +16,8 @@ export type AuthContextValue = {
   /** Confirme l'enrôlement ; la session ne s'ouvre qu'avec openSession, une fois les codes de secours vus. */
   confirmEnrolment: (token: string, code: string) => Promise<ConfirmationPayload>
   openSession: (confirmation: ConfirmationPayload) => void
+  /** Remplace l'utilisateur affiché par celui que vient de renvoyer l'API (profil modifié, A2F activée ou retirée). */
+  updateUser: (user: CurrentUser) => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
