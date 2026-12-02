@@ -45,8 +45,9 @@ SideKey/
 │   │   ├── pages/  routes/     écrans et routage
 │   │   ├── hooks/  types/  utils/  styles/
 │   └── tests/unit|e2e/
-├── docker/                     images et configuration (php, nginx, postgres)
-├── docs/                       cahier des charges, backlog, UML, ADR
+├── docker/                     images et configuration (php, nginx, postgres) ; Dockerfile.prod = images de production
+├── infra/                      recette et production : compose, Caddyfile, scripts de déploiement, retour arrière, sauvegarde
+├── docs/                       cahier des charges, backlog, UML, ADR, exploitation (déploiement, retour arrière)
 └── scripts/                    outillage (import du backlog dans GitHub)
 ```
 
@@ -96,4 +97,5 @@ make test        # PHPUnit (api/) + Vitest et oxlint (front/)
 - CI GitHub Actions (`.github/workflows/`) à chaque PR et push sur `main` :
   - `ci.yml` : jobs `api` (composer validate/audit, lint config, PHPUnit), `front` (npm audit, lint, Vitest, build typé), `docker` (validation de `compose.yaml`), et `ci-success` qui les regroupe ;
   - `pr-title.yml` : le titre de PR doit suivre Conventional Commits (il devient le message du squash merge).
+- `deploy-staging.yml` : chaque fusion sur `main`, une fois la CI verte, construit les images, les publie dans GHCR (étiquette = SHA) et déploie la recette par SSH ; `release-production.yml` : un tag `vX.Y.Z` déploie les mêmes images en production après approbation. Procédure, secrets et retour arrière : [docs/exploitation](docs/exploitation/deploiement-et-retour-arriere.md).
 - Seuls `ci-success` et `pr-title` sont exigés par la protection de `main`.

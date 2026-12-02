@@ -2,13 +2,13 @@
 ' ============================================================================
 ' SideKey — Déploiement
 ' Notation  : diagramme de déploiement UML (nodes, artifacts, databases, clouds)
-' Objet     : poste de développement Docker, CI/CD GitHub, recette et production
-'             sur un VPS situé dans l'UE
-' Source    : docs/cahier_des_charges_v1.2_SideKey.md §8.1, §15, §12.1
+' Objet     : poste de développement Docker, CI/CD GitHub, recette sur la machine du
+'             binôme (France), production à héberger dans l'UE (ADR-0005, ADR-0010)
+' Source    : docs/cahier_des_charges_v1.2_SideKey.md §8.1, §15, §12.1 ; infra/ (T-04)
 ' Exports   : docs/uml/exports/deploiement.svg et deploiement.png (make uml)
 ' ============================================================================
 
-title Déploiement — SideKey\n<size:12>Développement Docker · CI/CD GitHub · recette et production sur un VPS dans l'UE (CDC §15)</size>
+title Déploiement — SideKey\n<size:12>Développement Docker · CI/CD GitHub · recette sur la machine du binôme · production à ouvrir dans l'UE (T-04)</size>
 
 skinparam shadowing false
 skinparam defaultFontName "Segoe UI"
@@ -44,7 +44,7 @@ skinparam database {
 node "Navigateur\ndesktop · mobile" as browser
 
 node "Poste de développement" as dev {
-  node "Docker Compose — projet sidekey" as devcompose {
+  node "Docker Compose — compose.yaml" as devcompose {
     artifact "front — node:24-alpine\nVite, port 5173 → 127.0.0.1:5173" as devfront
     artifact "nginx — nginx:1.28-alpine\nAPI, port 8000 → 127.0.0.1:8000" as devnginx
     artifact "php — PHP 8.4-FPM\n+ Xdebug" as devphp
@@ -55,57 +55,47 @@ node "Poste de développement" as dev {
 
 cloud "GitHub" as github {
   artifact "Dépôt Git\nbranche main protégée · pull requests" as repo
-  artifact "GitHub Actions\nCI : lint, tests, audit, Trivy\nCD : images poussées dans GHCR" as actions
+  artifact "GitHub Actions\nCI : lint, tests, audit, ZAP, images\nCD : deploy-staging · release-production" as actions
   artifact "GHCR\nimages taguées SHA du commit" as ghcr
-  artifact "Secrets et Environments\nstaging · production" as secrets
+  artifact "Secrets et Environments\nstaging · production (approbation)" as secrets
   artifact "GitHub Projects\nbacklog · issues" as projects
 }
 
-cloud "Hébergement UE — VPS" as vps {
-  node "Recette (staging)" as staging {
-    artifact "Caddy\nTLS Let's Encrypt" as stcaddy
-    artifact "API Symfony\nnginx + php-fpm" as stapi
-    artifact "Front React\nbuild statique" as stfront
-    database "PostgreSQL 17" as stpg
-    database "Redis 8" as stredis
-    artifact "Worker Symfony Messenger" as stworker
-    artifact "Mailpit\nSMTP de capture" as stmailpit
-    artifact "PSP simulé" as stpsp
-    artifact "Sauvegardes\npg_dump -Fc" as stbackup
+node "Machine du binôme — France (UE)\nWindows · Docker Desktop · WSL2" as host {
+  node "Recette (staging) — infra/docker-compose.prod.yml\nseul Caddy publie des ports : 80 et 443" as staging {
+    artifact "Caddy 2\nTLS Let's Encrypt · HSTS" as stcaddy
+    artifact "Nginx 1.28\nSPA compilée + proxy API" as stnginx
+    artifact "php-fpm 8.4\nAPI Symfony (www-data)" as stphp
+    artifact "worker\nmessenger:consume scheduler" as stworker
+    database "PostgreSQL 17\ncomptes sk_owner · sk_app · sk_reporting · sk_backup" as stpg
+    database "Redis 8\nmot de passe · FLUSHALL interdit" as stredis
+    artifact "Sauvegardes\npg_dump -Fc avant chaque migration" as stbackup
   }
-  node "Production" as prod {
-    artifact "Caddy\nTLS Let's Encrypt" as prcaddy
-    artifact "API Symfony\nnginx + php-fpm" as prapi
-    artifact "Front React\nbuild statique" as prfront
-    database "PostgreSQL 17" as prpg
-    database "Redis 8" as prredis
-    artifact "Worker Symfony Messenger" as prworker
-    artifact "Mailpit\nSMTP de capture" as prmailpit
-    artifact "PSP simulé" as prpsp
-    artifact "Sauvegardes\npg_dump -Fc quotidien" as prbackup
+  artifact "OpenSSH Server\nutilisateur deploy · clé seule" as ssh
+}
+
+cloud "VPS dans l'UE\n(fournisseur à choisir, ADR à venir)" as vps {
+  node "Production\nnon ouverte à ce jour" as prod {
+    artifact "Même pile qu'en recette\n(mêmes images, mêmes scripts)" as prstack
+    artifact "Sauvegardes quotidiennes" as prbackup
   }
 }
 
 browser --> stcaddy : HTTPS
-browser --> prcaddy : HTTPS
-stcaddy --> stfront : front statique
-stcaddy --> stapi : proxy inverse\nnginx + php-fpm
-stapi --> stpg : SQL paramétré
-stapi --> stredis : réservation · cache · jetons
-stapi --> stpsp : paiement simulé
-stworker --> stmailpit : SMTP
-prapi --> prpg : SQL paramétré
-prapi --> prredis : réservation · cache · jetons
-prapi --> prpsp : paiement simulé
-prworker --> prmailpit : SMTP
+stcaddy --> stnginx : proxy inverse\nX-Forwarded-For
+stnginx --> stphp : FastCGI
+stphp --> stpg : SQL paramétré (sk_app)
+stphp --> stredis : réservation · jetons · débit
+stworker --> stpg : libération des réservations
 
 devcompose --> repo : push · pull request
 repo --> actions : push · PR
-actions --> ghcr : images
+actions --> ghcr : build + push\n(tag = SHA)
 secrets -.-> actions : secrets par environnement
-actions --> staging : déploiement SSH\ndocker compose pull && up -d
+actions --> ssh : SSH (clé de déploiement,\nempreinte du serveur épinglée)\nsh deploy.sh <sha>
+ssh --> staging : docker compose pull && up -d
 ghcr --> staging : pull des images
-staging --> prod : tag vX.Y.Z\napprobation manuelle
+staging ..> prod : tag vX.Y.Z\napprobation manuelle\nmêmes images
 
 note right of devcompose
   Ports publiés sur **127.0.0.1** uniquement ; Xdebug est
@@ -118,23 +108,24 @@ note bottom of github
 end note
 
 note right of staging
-  À chaque fusion dans `main` : sauvegarde de la base,
-  migrations Doctrine (`sk_owner`), tests de fumée,
-  ZAP baseline et k6. Jeu d'essai.
+  À chaque fusion dans `main` : images, sauvegarde de la base,
+  rôles SQL, migrations Doctrine (`sk_owner`), jeu d'essai
+  (mot de passe de recette en secret), tests de fumée publics,
+  **retour arrière automatique** si ces tests échouent.
 end note
 
 note right of prod
   **Mêmes images** que la recette (tag = SHA du commit),
   jamais reconstruites : promotion par tag `vX.Y.Z` et
-  approbation manuelle (GitHub Environments).
-  **Retour arrière** : redéploiement du tag précédent ;
-  si une migration pose problème, `pg_restore --clean`
-  de la sauvegarde quotidienne prise avant migration.
+  approbation de l'autre membre (GitHub Environments).
+  **Retour arrière** : `rollback.sh` (images) ; si une
+  migration pose problème, `restore.sh` (`pg_restore --clean`)
+  de la sauvegarde prise avant migration.
 end note
 
-note bottom of vps
-  **Données hébergées dans l'UE, aucune donnée personnelle hors UE**
-  (RGPD art. 5.1.e, décisions B10 et BX-17).
+note bottom of host
+  **Données de recette fictives, hébergées en France** (ADR-0010).
+  Sauvegardes sur le même disque : copie hors machine à prévoir (L-02).
 end note
 
 @enduml
