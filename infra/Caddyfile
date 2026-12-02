@@ -1,0 +1,37 @@
+# Caddy : seul point d'entrée de la pile (ports 80 et 443). Il termine TLS, ajoute HSTS et transmet à Nginx (CDC §8.3).
+#
+# SITE_ADDRESS : nom public du site, par exemple sidekey-recette.duckdns.org (certificat Let's Encrypt obtenu et renouvelé
+#                automatiquement : le port 80 doit être joignable depuis Internet), ou une adresse IP.
+# TLS_MODE     : « public » (défaut) = autorité publique, avec HSTS ;
+#                « internal » = autorité interne de Caddy, pour une machine sans nom de domaine : le navigateur affiche un
+#                avertissement tant que le certificat racine n'est pas installé. Pas de HSTS dans ce mode : il rendrait
+#                l'avertissement impossible à contourner.
+{
+	# Pas d'API d'administration : rien n'a besoin de reconfigurer Caddy à chaud
+	admin off
+}
+
+(tls_public) {
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+(tls_internal) {
+	tls internal
+}
+
+{$SITE_ADDRESS} {
+	import tls_{$TLS_MODE:public}
+
+	encode zstd gzip
+
+	header -Server
+
+	# Même plafond que Nginx (jaquettes de 512 Ko, imports CSV) : la requête trop grosse est refusée avant d'aller plus loin
+	request_body {
+		max_size 12MB
+	}
+
+	# Caddy transmet l'adresse du client dans X-Forwarded-For (et écrase toute valeur fournie par l'extérieur) :
+	# l'API la lit pour la limitation de débit et le journal d'audit (framework.trusted_proxies).
+	reverse_proxy nginx:80
+}

@@ -1,0 +1,26 @@
+# Contexte de construction des images de production (docker/php/Dockerfile.prod, docker/nginx/Dockerfile.prod) :
+# la racine du dépôt, moins tout ce qui n'a rien à faire dans une image (secrets, dépendances locales, caches, documents).
+.git
+.github
+.claude
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/node_modules
+front/dist
+front/coverage
+front/.vite
+api/vendor
+api/var
+api/coverage
+api/public/media
+api/tests
+api/config/jwt
+docs
+infra
+scripts
+zap-report

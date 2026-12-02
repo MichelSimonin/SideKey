@@ -1,0 +1,23 @@
+# Image Nginx de PRODUCTION (T-04) : la SPA compilée et la configuration « type recette » (spa.conf) dans l'image.
+# Nginx sert /, /assets/ et /media/jaquettes/ ; il transmet /api/ à php-fpm. Construite depuis la racine du dépôt :
+#   docker build -f docker/nginx/Dockerfile.prod -t sidekey-nginx:local .
+
+# --- Étape 1 : compilation du front (tsc puis Vite) -----------------------------------------------------------------
+FROM node:24-alpine AS front
+WORKDIR /app
+COPY front/package.json front/package-lock.json ./
+RUN npm ci --no-fund --no-audit
+COPY front/ ./
+RUN npm run build
+
+# --- Étape 2 : Nginx ----------------------------------------------------------------------------------------------
+FROM nginx:1.28-alpine
+
+COPY docker/nginx/spa.conf /etc/nginx/conf.d/default.conf
+COPY --from=front /app/dist /var/www/front
+# Dossier public de l'API : Nginx y cherche les fichiers statiques et résout le chemin de index.php (le code reste dans php)
+COPY api/public/index.php /var/www/api/public/index.php
+RUN mkdir -p /var/www/api/public/media/jaquettes
+
+HEALTHCHECK --interval=10s --timeout=3s --retries=6 --start-period=10s \
+    CMD wget -qO- http://127.0.0.1/api/health >/dev/null || exit 1
