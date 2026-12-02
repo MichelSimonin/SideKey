@@ -34,7 +34,7 @@ Le critère qui tranche est le **délai et le coût** pour obtenir un déploieme
 La **recette** tourne sur la machine du binôme, située en France. Le déploiement est entièrement piloté par GitHub Actions :
 
 - Chaque fusion sur `main`, une fois `ci-success` vert, construit les deux images (PHP-FPM, Nginx avec la SPA) puis les publie dans GHCR, **étiquetées par le SHA du commit** (`deploy-staging.yml`).
-- Un runner **hébergé par GitHub** ouvre une connexion SSH vers la machine avec une clé dédiée au déploiement, stockée dans l'environnement `staging`. L'empreinte du serveur est **épinglée** (`known_hosts` en secret) : un faux serveur est refusé. Sur la machine, un utilisateur `deploy` **sans droit d'administration** exécute `infra/scripts/deploy.sh` : rôles SQL, sauvegarde, migrations, relance de la pile.
+- Un runner **hébergé par GitHub** ouvre une connexion SSH vers la machine avec une clé dédiée au déploiement, stockée dans l'environnement `staging`. L'empreinte du serveur est **épinglée** (`known_hosts` en secret) : un faux serveur est refusé. Sur la machine, un utilisateur Linux `deploy` **sans droit d'administration** (dans la distribution Ubuntu de WSL2, où Docker est joignable) exécute `infra/scripts/deploy.sh` : rôles SQL, sauvegarde, migrations, relance de la pile.
 - Un seul point d'entrée réseau : Caddy (80 et 443). Nginx, PHP, PostgreSQL et Redis ne publient aucun port.
 - Nom `*.duckdns.org` et certificat Let's Encrypt (HTTP-01). Sans nom de domaine, repli sur l'autorité interne de Caddy (`TLS_MODE=internal`), sans HSTS.
 - La recette ne contient que des **données fictives** (jeu d'essai). Le mot de passe public du dépôt est remplacé à chaque déploiement par un secret de l'environnement ; aucune donnée personnelle réelle n'y entre.
@@ -55,7 +55,7 @@ La **recette** tourne sur la machine du binôme, située en France. Le déploiem
 - **Sauvegardes sur le même disque** : `backups/` ne protège pas de la perte de la machine. Une copie chiffrée vers un autre emplacement dans l'UE reste à mettre en place (L-02).
 - **Machine exposée** : SSH ouvert sur Internet. Atténué par la clé unique, l'absence de mot de passe, l'utilisateur sans droit d'administration et l'empreinte épinglée ; Tailscale permet de fermer le port 22 à Internet si le binôme le décide.
 - **Adresse du client masquée** : derrière Docker Desktop, les connexions arrivent avec l'adresse du réseau interne de Docker. `trusted_proxies` est configuré, mais la limitation de débit et le journal d'audit voient alors une même adresse pour tous. Sur un hôte Linux (le futur VPS), l'adresse réelle est transmise.
-- **Environnement Windows plus fragile qu'un VPS Linux** : les scripts s'exécutent dans WSL2. Ce détail est isolé dans une variable (`DEPLOY_SHELL`) et disparaît sur un serveur Linux.
+- **Environnement Windows plus fragile qu'un VPS Linux** : le SSH et les scripts vivent dans une distribution WSL2, qui doit rester démarrée, derrière une redirection de ports de Windows. Sur un serveur Linux, tout cela disparaît ; la variable `DEPLOY_SHELL` permet aussi de passer par le SSH de Windows si on le préfère.
 - **Certificat** : Let's Encrypt limite les émissions ; le volume `caddy_data` doit être conservé.
 
 ### Actions induites
