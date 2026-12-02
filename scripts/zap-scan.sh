@@ -1,37 +1,16 @@
 #!/bin/sh
 # Scan OWASP ZAP « baseline » (P-02, ENF-09) : passif, avec robot classique et robot AJAX (la SPA est rendue en JavaScript).
-# Monte une stack isolée (projet Compose « sidekey-zap », ports décalés), charge le jeu d'essai, scanne http://nginx/,
+# Monte la stack « type recette » (scripts/stack-recette.sh, projet « sidekey-zap »), scanne http://nginx/,
 # puis échoue s'il reste une alerte de risque élevé. Rapports : zap-report/ (HTML et JSON, ignorés par Git).
 # Prérequis : front/dist compilé (cd front && npm run build).
 set -eu
 cd "$(dirname "$0")/.."
 
-PROJET=sidekey-zap
 IMAGE_ZAP="${IMAGE_ZAP:-ghcr.io/zaproxy/zaproxy:stable}"
-DC="docker compose -p $PROJET -f compose.yaml -f docker/zap/compose.zap.yaml"
-# Secret jetable : en prod, APP_SECRET n'a pas de valeur par défaut (la clé du journal d'audit en dérive).
-export ZAP_APP_SECRET="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
-export API_PORT="${ZAP_API_PORT:-18000}" FRONT_PORT=15173 POSTGRES_PORT=15432 REDIS_PORT=16379 POSTGRES_DB=sidekey_dev
-
-test -f .env || cp .env.example .env
-test -f api/.env || cp api/.env.example api/.env
-test -f front/dist/index.html || { echo "front/dist absent : lancer « npm run build » dans front/ d'abord." >&2; exit 1; }
-
-nettoyer() { [ "${ZAP_GARDER:-0}" = 1 ] || $DC down -v --remove-orphans >/dev/null 2>&1 || true; }
-trap nettoyer EXIT
-
-$DC up -d --wait database redis
-$DC up -d php nginx
-$DC exec -T php composer install --no-interaction --no-progress --prefer-dist --quiet
-$DC exec -T php php bin/console lexik:jwt:generate-keypair --skip-if-exists --no-interaction
-$DC exec -T php sh sql/bin/db-seed.sh --reset
-$DC exec -T php php bin/console cache:clear --no-interaction
-
-i=0
-until $DC exec -T nginx wget -qO- http://127.0.0.1/api/health >/dev/null 2>&1; do
-    i=$((i + 1)); [ "$i" -lt 30 ] || { echo "L'API ne répond pas." >&2; $DC logs php nginx | tail -40; exit 1; }
-    sleep 2
-done
+PROJET=sidekey-zap
+. scripts/stack-recette.sh
+trap stack_recette_down EXIT
+stack_recette_up
 
 rm -rf zap-report && mkdir -p zap-report && chmod 777 zap-report
 # -I : le code de sortie ne dépend pas des avertissements ; la décision est prise plus bas sur le niveau de risque.

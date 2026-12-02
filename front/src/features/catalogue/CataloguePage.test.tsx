@@ -270,7 +270,7 @@ describe('E02 — catalogue', () => {
     renderAt('/catalogue')
     await screen.findByText('3 jeux trouvés')
 
-    await user.click(screen.getByRole('button', { name: 'English' }))
+    await user.click(screen.getByRole('button', { name: /English/ }))
 
     expect(await screen.findByText('3 games found')).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Price: low to high' })).toBeInTheDocument()

@@ -16,8 +16,8 @@
     "admin": "Administration",
     "strip": "Keys delivered to your account in seconds · data hosted in the EU · training project",
     "cart": "Cart",
-    "cartWithCount_one": "Cart, {{count}} key",
-    "cartWithCount_other": "Cart, {{count}} keys",
+    "cartCount_one": ", {{count}} key",
+    "cartCount_other": ", {{count}} keys",
     "search": "Search for a game",
     "searchSubmit": "Search"
   },
