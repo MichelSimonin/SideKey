@@ -8,6 +8,14 @@ framework:
     set_locale_from_accept_language: true
     set_content_language_from_locale: true
 
+    # Proxys de confiance (T-04) : derrière Caddy puis Nginx, l'adresse du client et le schéma (https) viennent de
+    # X-Forwarded-For et X-Forwarded-Proto. La limitation de débit et le journal d'audit lisent getClientIp() : sans cette
+    # configuration, tous les visiteurs auraient l'adresse de Nginx (un seul compteur pour tous) ; avec une liste trop large,
+    # un client pourrait choisir son adresse en forgeant l'en-tête. Variable absente (dev, tests) : aucun en-tête n'est cru.
+    # Production : SYMFONY_TRUSTED_PROXIES=private_ranges (réseau interne de la pile ; Nginx et Caddy ne sont pas joignables d'Internet).
+    trusted_proxies: '%env(default::SYMFONY_TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
+
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
