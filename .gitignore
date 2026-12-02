@@ -68,3 +68,4 @@ Thumbs.db
 
 # Rapports du scan OWASP ZAP (P-02)
 zap-report/
+docker/nginx/tls/

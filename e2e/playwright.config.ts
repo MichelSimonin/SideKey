@@ -10,12 +10,13 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: 0, // pas de rejeu : chaque connexion compte dans la limite de 10 par IP et par 15 min (CDC §9.8)
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: 'rapport' }]] : [['list']],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:18000',
+    baseURL: process.env.E2E_BASE_URL ?? 'https://127.0.0.1:18443',
+    ignoreHTTPSErrors: true, // certificat autosigné de la stack de recette locale
     locale: 'fr-FR',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

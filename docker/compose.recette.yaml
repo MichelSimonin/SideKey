@@ -11,7 +11,10 @@ services:
       LICENSE_KEY_HMAC_KEY: ${RECETTE_LICENSE_KEY_HMAC_KEY:?fourni par scripts/stack-recette.sh}
       TOTP_ENC_KEY: ${RECETTE_TOTP_ENC_KEY:?fourni par scripts/stack-recette.sh}
   nginx:
+    ports:
+      - "127.0.0.1:${RECETTE_TLS_PORT:-18443}:443"
     volumes: !override
       - ./api/public:/var/www/api/public:ro
       - ./front/dist:/var/www/front:ro
       - ./docker/nginx/spa.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx/tls:/etc/nginx/tls:ro

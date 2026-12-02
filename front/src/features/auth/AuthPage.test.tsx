@@ -90,7 +90,7 @@ describe('E05 — connexion', () => {
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
 
     expect(await screen.findByText('Bonjour Léa')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ta clé de jeu')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Ta clé de jeu')
     expect(getAccessToken()).toBe('jwt-secret-en-memoire')
     // Jamais de jeton dans un stockage lisible par le script (CDC §11.4).
     expect(JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie).not.toContain('jwt-secret-en-memoire')

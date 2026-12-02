@@ -170,7 +170,8 @@ describe('tunnel E06 à E08', () => {
     await user.click(screen.getByRole('button', { name: /4242 4242 4242 4242/ }))
     await user.click(screen.getByRole('button', { name: /Payer 14,99/ }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Merci, ta commande est payée' })).toHaveFocus()
+    const merci = await screen.findByRole('heading', { level: 1, name: 'Merci, ta commande est payée' })
+    await waitFor(() => expect(merci).toHaveFocus()) // le focus est posé par un effet, après le rendu
     const keys = payments.map((p) => (p.init.headers as Record<string, string>)['Idempotency-Key'])
     expect(keys.every((k) => /^[0-9a-f]{32}$/.test(k))).toBe(true)
     expect(new Set(keys).size).toBe(2)

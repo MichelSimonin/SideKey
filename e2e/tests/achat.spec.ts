@@ -7,10 +7,10 @@ import { connecter, FICHIER_CLES, JEU, t, verifierAccessibilite, type Langue } f
  * récapitulatif → paiement refusé puis accepté → confirmation → révélation de la clé. En français et en anglais ;
  * chaque écran passe l'audit axe. Un compte client par langue et par navigateur : pas de commande en attente partagée.
  */
-// La langue du compte s'applique à la connexion : les comptes « en » du jeu d'essai sont client01, 05, 09 et 13.
+// La langue du compte s'applique à la connexion : les comptes « en » du jeu d'essai sont client01, 05, 09 et 13 (client09 a déjà une commande en attente).
 const CLIENTS: Record<string, Record<Langue, string>> = {
   chromium: { fr: 'client02@sidekey.test', en: 'client05@sidekey.test' },
-  firefox: { fr: 'client03@sidekey.test', en: 'client09@sidekey.test' },
+  firefox: { fr: 'client03@sidekey.test', en: 'client01@sidekey.test' },
   webkit: { fr: 'client04@sidekey.test', en: 'client13@sidekey.test' },
 }
 
