@@ -170,7 +170,7 @@ describe('E03 — fiche jeu', () => {
     renderAt('/jeux/jeu-essai-01')
     await screen.findByRole('heading', { level: 1, name: "Aube d'Écarlate" })
 
-    await user.click(screen.getByRole('button', { name: 'English' }))
+    await user.click(screen.getByRole('button', { name: /English/ }))
 
     await waitFor(() => expect(screen.getByText('PEGI 7: ages 7 and over')).toBeInTheDocument())
     expect(screen.getByText('February 21, 2020')).toBeInTheDocument()

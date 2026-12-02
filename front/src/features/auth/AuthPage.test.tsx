@@ -270,7 +270,7 @@ describe('E05 — inscription', () => {
   it('est entièrement disponible en anglais', async () => {
     const user = userEvent.setup()
     renderAt('/inscription')
-    await user.click(await screen.findByRole('button', { name: 'English' }))
+    await user.click(await screen.findByRole('button', { name: /English/ }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Create an account' })).toBeInTheDocument()
     expect(screen.getByLabelText('First name')).toBeInTheDocument()

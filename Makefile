@@ -3,7 +3,7 @@ DC = docker compose
 PHP = $(DC) exec php
 
 .DEFAULT_GOAL := help
-.PHONY: help init up down restart build logs ps sh composer console jwt-keys front-sh psql redis-cli db-migrate db-reset db-test db-seed db-backup db-restore test test-api test-front stan semgrep coverage zap audit uml clean
+.PHONY: help init up down restart build logs ps sh composer console jwt-keys front-sh psql redis-cli db-migrate db-reset db-test db-seed db-backup db-restore test test-api test-front stan semgrep coverage zap e2e audit uml clean
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -97,6 +97,11 @@ semgrep: ## Semgrep : tests des règles SideKey puis analyse (image Docker épin
 zap: ## Scan OWASP ZAP baseline sur une stack « type recette » isolée (compile le front d'abord), rapport dans zap-report/
 	$(DC) exec front npm run build
 	./scripts/zap-scan.sh
+
+e2e: ## Tests de bout en bout Playwright (parcours d'achat FR/EN, axe) sur une stack « type recette » isolée
+	$(DC) exec front npm run build
+	cd e2e && npm ci --no-fund && npx playwright install chromium firefox webkit
+	./scripts/e2e.sh
 
 coverage: ## Couverture : PHPUnit (Xdebug) et Vitest, rapports dans api/coverage et front/coverage
 	$(PHP) env XDEBUG_MODE=coverage php bin/phpunit --coverage-clover=coverage/clover.xml --coverage-html=coverage/html --coverage-text

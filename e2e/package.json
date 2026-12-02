@@ -1,0 +1,16 @@
+{
+  "name": "sidekey-e2e",
+  "private": true,
+  "description": "Tests de bout en bout (P-03) : parcours d'achat FR et EN, connexion A2F et import de clés, accessibilité axe",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "otpauth": "^9.6.0",
+    "typescript": "^7.0.2"
+  }
+}

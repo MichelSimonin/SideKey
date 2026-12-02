@@ -1,0 +1,17 @@
+# Surcouche « type recette » locale (P-02 scan ZAP, P-03 tests de bout en bout) : API en mode prod avec des secrets jetables,
+# Nginx servant la SPA compilée et l'API sur la même origine (docker/nginx/spa.conf). Lancée par scripts/stack-recette.sh
+# sous un nom de projet distinct et des ports décalés : la stack de développement n'est pas touchée.
+services:
+  php:
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${RECETTE_APP_SECRET:?fourni par scripts/stack-recette.sh}
+      LICENSE_KEY_ENC_KEY: ${RECETTE_LICENSE_KEY_ENC_KEY:?fourni par scripts/stack-recette.sh}
+      LICENSE_KEY_HMAC_KEY: ${RECETTE_LICENSE_KEY_HMAC_KEY:?fourni par scripts/stack-recette.sh}
+      TOTP_ENC_KEY: ${RECETTE_TOTP_ENC_KEY:?fourni par scripts/stack-recette.sh}
+  nginx:
+    volumes: !override
+      - ./api/public:/var/www/api/public:ro
+      - ./front/dist:/var/www/front:ro
+      - ./docker/nginx/spa.conf:/etc/nginx/conf.d/default.conf:ro
