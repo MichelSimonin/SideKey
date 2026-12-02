@@ -14,6 +14,11 @@ RUN npm run build
 FROM nginx:1.28-alpine
 
 COPY docker/nginx/spa.conf /etc/nginx/conf.d/default.conf
+# Le TLS est terminé par Caddy, devant Nginx : les lignes « listen 443 ssl » et ssl_* que spa.conf porte pour la stack locale de
+# tests de bout en bout (P-03, certificat jetable) n'ont pas de certificat ici et feraient échouer le démarrage. Le build échoue
+# si l'une d'elles subsiste.
+RUN sed -i -e '/^[[:space:]]*listen 443 ssl;/d' -e '/^[[:space:]]*ssl_/d' /etc/nginx/conf.d/default.conf \
+    && ! grep -Eq 'listen 443|ssl_' /etc/nginx/conf.d/default.conf
 COPY --from=front /app/dist /var/www/front
 # Dossier public de l'API : Nginx y cherche les fichiers statiques et résout le chemin de index.php (le code reste dans php)
 COPY api/public/index.php /var/www/api/public/index.php
