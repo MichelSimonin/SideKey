@@ -36,3 +36,18 @@ updates:
       interval: weekly
     commit-message:
       prefix: "chore(deps)"
+
+  - package-ecosystem: docker
+    directory: /docker/nginx
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Images de la pile de recette et de production (Caddy, PostgreSQL, Redis) : mêmes règles que le reste
+  - package-ecosystem: docker-compose
+    directory: /infra
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"

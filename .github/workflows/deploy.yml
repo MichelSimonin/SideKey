@@ -1,0 +1,210 @@
+name: Déploiement (réutilisable)
+
+# Appelé par deploy-staging.yml (recette, à chaque fusion sur main) et release-production.yml (production, sur tag vX.Y.Z).
+# Un seul code pour les deux environnements : seuls les secrets et variables de l'environnement GitHub changent (CDC §15.4).
+#   1. images : construites une fois (recette) ou reprises telles quelles (production : aucune reconstruction)
+#   2. fichier d'environnement : assemblé depuis les secrets de l'environnement, envoyé par SSH, jamais écrit sur le runner hors tmpfs
+#   3. déploiement : infra/scripts/deploy.sh sur la machine (sauvegarde, migrations, relance)
+#   4. tests de fumée sur l'URL publique ; en cas d'échec, retour arrière automatique à la version précédente
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "Environnement GitHub : staging ou production"
+        required: true
+        type: string
+      sha:
+        description: "Commit à déployer (SHA complet)"
+        required: true
+        type: string
+      tag:
+        description: "Étiquette déployée : le SHA pour la recette, vX.Y.Z pour la production"
+        required: true
+        type: string
+      build:
+        description: "true : construire et publier les images (recette) ; false : reprendre celles du SHA (production)"
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write   # publication des images dans GHCR avec le GITHUB_TOKEN du job (aucun jeton personnel)
+
+jobs:
+  deploy:
+    name: Déployer (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Les secrets et variables de cet environnement ; pour « production », l'approbation de l'autre membre est exigée ici
+    environment: ${{ inputs.environment }}
+    # Un déploiement à la fois par environnement ; un déploiement en cours n'est jamais interrompu à moitié
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      SHA: ${{ inputs.sha }}
+      TAG: ${{ inputs.tag }}
+      ENVIRONMENT: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+
+      - name: Contrôler les paramètres
+        run: |
+          case "$SHA" in *[!0-9a-f]* | '') echo "::error::SHA invalide"; exit 1 ;; esac
+          [ "${#SHA}" = 40 ] || { echo "::error::SHA incomplet"; exit 1; }
+          case "$TAG" in *[!A-Za-z0-9._-]* | '') echo "::error::Étiquette invalide"; exit 1 ;; esac
+          case "$ENVIRONMENT" in staging|production) ;; *) echo "::error::Environnement inconnu"; exit 1 ;; esac
+          echo "PREFIX=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sidekey" >> "$GITHUB_ENV"
+          echo "DEBUT=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Connexion à GHCR
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$JETON" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      # Recette : images construites ici, étiquetées par le SHA. Le cache dans le registre garde le déploiement sous les 10 minutes (ENF-13).
+      - name: Construire et publier les images
+        if: inputs.build
+        run: |
+          docker buildx create --name sidekey --driver docker-container --use > /dev/null
+          for image in php nginx; do
+            docker buildx build --push \
+              --file "docker/$image/Dockerfile.prod" \
+              --tag "$PREFIX-$image:$SHA" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$SHA" \
+              --cache-from "type=registry,ref=$PREFIX-$image:buildcache" \
+              --cache-to "type=registry,ref=$PREFIX-$image:buildcache,mode=max" \
+              . &
+          done
+          # Chaque construction est attendue séparément : « wait » sans argument ignorerait l'échec de l'une d'elles
+          for pid in $(jobs -p); do wait "$pid"; done
+
+      # Production : mêmes images que celles validées en recette (même condensat), simplement étiquetées vX.Y.Z
+      - name: Étiqueter les images validées
+        if: ${{ !inputs.build }}
+        run: |
+          for image in php nginx; do
+            docker buildx imagetools inspect "$PREFIX-$image:$SHA" > /dev/null \
+              || { echo "::error::L'image $PREFIX-$image:$SHA n'existe pas : ce commit n'est jamais passé par la recette"; exit 1; }
+            docker buildx imagetools create --tag "$PREFIX-$image:$TAG" "$PREFIX-$image:$SHA"
+          done
+
+      - name: Assembler le fichier d'environnement
+        env:
+          # Variables non secrètes de l'environnement
+          SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
+          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+          TLS_MODE: ${{ vars.TLS_MODE }}
+          HTTP_PORT: ${{ vars.HTTP_PORT }}
+          HTTPS_PORT: ${{ vars.HTTPS_PORT }}
+          POSTGRES_DB: ${{ vars.POSTGRES_DB }}
+          POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+          # Secrets de l'environnement (générés par infra/scripts/gen-secrets.sh)
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          SK_OWNER_PASSWORD: ${{ secrets.SK_OWNER_PASSWORD }}
+          SK_APP_PASSWORD: ${{ secrets.SK_APP_PASSWORD }}
+          SK_REPORTING_PASSWORD: ${{ secrets.SK_REPORTING_PASSWORD }}
+          SK_BACKUP_PASSWORD: ${{ secrets.SK_BACKUP_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          LICENSE_KEY_ENC_KEY: ${{ secrets.LICENSE_KEY_ENC_KEY }}
+          LICENSE_KEY_HMAC_KEY: ${{ secrets.LICENSE_KEY_HMAC_KEY }}
+          TOTP_ENC_KEY: ${{ secrets.TOTP_ENC_KEY }}
+          JWT_PASSPHRASE: ${{ secrets.JWT_PASSPHRASE }}
+          JWT_SECRET_KEY_B64: ${{ secrets.JWT_SECRET_KEY_B64 }}
+          JWT_PUBLIC_KEY_B64: ${{ secrets.JWT_PUBLIC_KEY_B64 }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+        run: |
+          umask 077
+          : "${SITE_ADDRESS:?variable SITE_ADDRESS manquante dans l environnement $ENVIRONMENT}"
+          : "${PUBLIC_URL:?variable PUBLIC_URL manquante}"
+          : "${APP_SECRET:?secret APP_SECRET manquant dans l environnement $ENVIRONMENT}"
+          ENVFILE="$RUNNER_TEMP/sidekey.env"
+          {
+            echo "IMAGE_PREFIX=$PREFIX"
+            for nom in SITE_ADDRESS PUBLIC_URL POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD SK_OWNER_PASSWORD SK_APP_PASSWORD \
+                       SK_REPORTING_PASSWORD SK_BACKUP_PASSWORD REDIS_PASSWORD APP_SECRET LICENSE_KEY_ENC_KEY LICENSE_KEY_HMAC_KEY \
+                       TOTP_ENC_KEY JWT_PASSPHRASE JWT_SECRET_KEY_B64 JWT_PUBLIC_KEY_B64 DEMO_PASSWORD; do
+              eval "valeur=\${$nom:-}"
+              printf '%s=%s\n' "$nom" "$valeur"
+            done
+            printf 'TLS_MODE=%s\nHTTP_PORT=%s\nHTTPS_PORT=%s\n' "${TLS_MODE:-public}" "${HTTP_PORT:-80}" "${HTTPS_PORT:-443}"
+          } > "$ENVFILE"
+          echo "ENVFILE=$ENVFILE" >> "$GITHUB_ENV"
+
+      - name: Préparer SSH
+        env:
+          CLE: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOTES: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/deploy_key
+          # Empreinte du serveur épinglée : un faux serveur (usurpation d'adresse) est refusé, jamais accepté « au premier contact »
+          printf '%s\n' "$HOTES" > ~/.ssh/known_hosts
+
+      - name: Déployer sur la machine
+        env:
+          HOTE: ${{ vars.DEPLOY_HOST }}
+          PORT: ${{ vars.DEPLOY_PORT }}
+          UTILISATEUR: ${{ vars.DEPLOY_USER }}
+          # Préfixe de commande facultatif pour atteindre un shell Linux (ex. « wsl.exe -d Ubuntu -- » sur une machine Windows)
+          INTERPRETEUR: ${{ vars.DEPLOY_SHELL }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sh infra/scripts/build-payload.sh "$TAG" "$ENVFILE" > "$RUNNER_TEMP/payload.sh"
+          rm -f "$ENVFILE"
+          ssh -i ~/.ssh/deploy_key -p "${PORT:-22}" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+              "${UTILISATEUR:?variable DEPLOY_USER manquante}@${HOTE:?variable DEPLOY_HOST manquante}" \
+              "${INTERPRETEUR:+$INTERPRETEUR }sh -s" < "$RUNNER_TEMP/payload.sh"
+
+      # Le certificat Let's Encrypt peut mettre une à deux minutes à être émis au tout premier déploiement
+      - name: Tests de fumée sur l'URL publique
+        id: fumee
+        env:
+          URL: ${{ vars.PUBLIC_URL }}
+          TLS_MODE: ${{ vars.TLS_MODE }}
+        run: |
+          [ "${TLS_MODE:-public}" = internal ] && export SMOKE_INSECURE=1
+          for essai in 1 2 3 4 5 6 7 8; do
+            sh infra/scripts/smoke.sh "$URL" && exit 0
+            echo "Essai $essai/8 : nouvelle tentative dans 15 s"
+            sleep 15
+          done
+          exit 1
+
+      # Version défectueuse : retour à la précédente (images seulement ; la base se restaure à la main, voir docs/exploitation/)
+      - name: Retour arrière automatique
+        if: failure() && steps.fumee.outcome == 'failure'
+        env:
+          PORT: ${{ vars.DEPLOY_PORT }}
+          HOTE: ${{ vars.DEPLOY_HOST }}
+          UTILISATEUR: ${{ vars.DEPLOY_USER }}
+          INTERPRETEUR: ${{ vars.DEPLOY_SHELL }}
+        run: |
+          echo "::error::Les tests de fumée échouent : retour à la version précédente"
+          # shellcheck disable=SC2016  # $HOME et SIDEKEY_DIR sont développés sur le serveur, pas ici
+          printf '%s\n' 'cd "${SIDEKEY_DIR:-$HOME/sidekey}" && sh scripts/rollback.sh' \
+            | ssh -i ~/.ssh/deploy_key -p "${PORT:-22}" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+                "$UTILISATEUR@$HOTE" "${INTERPRETEUR:+$INTERPRETEUR }sh -s"
+
+      - name: Résumé
+        if: always()
+        env:
+          URL: ${{ vars.PUBLIC_URL }}
+          ETAT: ${{ job.status }}
+        run: |
+          DUREE=$(( $(date +%s) - ${DEBUT:-$(date +%s)} ))
+          {
+            echo "### Déploiement ${ENVIRONMENT} : ${ETAT}"
+            echo
+            echo "- Version : \`${TAG}\` (commit \`${SHA}\`)"
+            echo "- Adresse : ${URL}"
+            echo "- Durée : $(( DUREE / 60 )) min $(( DUREE % 60 )) s (cible ENF-13 : moins de 10 minutes après la fusion)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -f ~/.ssh/deploy_key "${ENVFILE:-/nonexistent}" "$RUNNER_TEMP/payload.sh"
