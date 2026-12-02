@@ -14,8 +14,8 @@ describe('LanguageSwitcher', () => {
     )
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ta clé de jeu, à la seconde où tu paies.')
-    expect(screen.getByRole('button', { name: 'Français' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: /Français/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /English/ })).toHaveAttribute('aria-pressed', 'false')
     expect(document.documentElement.lang).toBe('fr')
   })
 
@@ -26,11 +26,11 @@ describe('LanguageSwitcher', () => {
       </MemoryRouter>,
     )
 
-    await userEvent.click(screen.getByRole('button', { name: 'English' }))
+    await userEvent.click(screen.getByRole('button', { name: /English/ }))
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your game key, the second you pay.')
     expect(screen.getByRole('group', { name: 'Language' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /English/ })).toHaveAttribute('aria-pressed', 'true')
     expect(document.documentElement.lang).toBe('en')
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en')
   })
@@ -47,7 +47,7 @@ describe('LanguageSwitcher', () => {
     await userEvent.tab() // lien « Catalogue »
     await userEvent.tab() // FR
     await userEvent.tab() // EN
-    expect(screen.getByRole('button', { name: 'English' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: /English/ })).toHaveFocus()
 
     await userEvent.keyboard('{Enter}')
     expect(document.documentElement.lang).toBe('en')

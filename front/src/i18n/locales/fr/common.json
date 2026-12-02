@@ -16,8 +16,8 @@
     "admin": "Administration",
     "strip": "Clés livrées dans ton espace à la seconde · données hébergées dans l'UE · projet de formation",
     "cart": "Panier",
-    "cartWithCount_one": "Panier, {{count}} clé",
-    "cartWithCount_other": "Panier, {{count}} clés",
+    "cartCount_one": ", {{count}} clé",
+    "cartCount_other": ", {{count}} clés",
     "search": "Rechercher un jeu",
     "searchSubmit": "Lancer la recherche"
   },

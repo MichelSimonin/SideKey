@@ -313,7 +313,7 @@ describe('étape « enrôlement »', () => {
     stubFetch(routes)
     renderLogin()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'English' }))
+    await user.click(await screen.findByRole('button', { name: /English/ }))
     await user.type(await screen.findByLabelText('E-mail address'), 'karim@example.test')
     await user.type(screen.getByLabelText('Password'), 'a strong passphrase here')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))

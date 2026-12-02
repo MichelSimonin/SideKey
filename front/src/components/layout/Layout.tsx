@@ -60,11 +60,12 @@ export function Layout({ children }: { children: ReactNode }) {
                   {t('header.login')}
                 </Link>
               ) : null}
-              <Link to="/panier" className="chip-link" aria-label={t('header.cartWithCount', { count: cart.nombreArticles })}>
-                <span aria-hidden="true">{t('header.cart')}</span>
+              <Link to="/panier" className="chip-link">
+                {t('header.cart')}
                 <span className="cart-count" aria-hidden="true">
                   {cart.nombreArticles}
                 </span>
+                <span className="visually-hidden">{t('header.cartCount', { count: cart.nombreArticles })}</span>
               </Link>
             </nav>
           </div>

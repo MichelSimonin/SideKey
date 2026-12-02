@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { TextField } from '../../components/ui/TextField'
 import { ErrorSummary } from './ErrorSummary'
 import { feedbackFrom, NO_FEEDBACK, type FormFeedback } from './formFeedback'
+import { safeReturnPath } from './returnPath'
 import { SecondFactorStep } from './SecondFactorStep'
 import { useAuth } from './useAuth'
 
@@ -14,6 +15,7 @@ export function LoginForm() {
   const { t } = useTranslation()
   const { login } = useAuth()
   const navigate = useNavigate()
+  const { state } = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -45,7 +47,7 @@ export function LoginForm() {
         setPassword('')   // le mot de passe ne reste pas en mémoire pendant la seconde étape
         setStep({ mode: result.mode, token: result.token })
       } else {
-        void navigate('/')
+        void navigate(safeReturnPath(state), { replace: true }) // retour à la page protégée d'origine (tunnel d'achat)
       }
     } catch (error) {
       setFeedback(feedbackFrom(error, t))

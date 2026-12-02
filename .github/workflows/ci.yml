@@ -396,11 +396,50 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  e2e:
+    name: Tests de bout en bout (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            front/package-lock.json
+            e2e/package-lock.json
+
+      - name: Compiler le front
+        working-directory: front
+        run: npm ci --no-fund && npm run build
+
+      - name: Installer Playwright et les navigateurs (Chromium, Firefox, WebKit)
+        working-directory: e2e
+        run: npm ci --no-fund && npx playwright install --with-deps chromium firefox webkit
+
+      - name: Parcours d'achat FR / EN sur la stack « type recette »
+        run: ./scripts/e2e.sh
+
+      - name: Publier le rapport Playwright
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: rapport-e2e
+          path: |
+            e2e/rapport
+            e2e/resultats
+          retention-days: 14
+          if-no-files-found: ignore
+
   # Seul contrôle exigé par la protection de main : ajouter un job ici ne demande pas de modifier la règle
   ci-success:
     name: ci-success
     if: always()
-    needs: [api, phpstan, semgrep, front, docker, images, database, zap]
+    needs: [api, phpstan, semgrep, front, docker, images, database, zap, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Tous les jobs doivent réussir
