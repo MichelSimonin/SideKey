@@ -1,0 +1,13 @@
+# Surcouche du scan OWASP ZAP (P-02) : API en mode prod, Nginx « type recette » (docker/nginx/spa.conf) servant la SPA
+# compilée. Lancée par scripts/zap-scan.sh sous un nom de projet distinct : la stack de développement n'est pas touchée.
+services:
+  php:
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${ZAP_APP_SECRET:?secret à usage unique fourni par scripts/zap-scan.sh}
+  nginx:
+    volumes: !override
+      - ./api/public:/var/www/api/public:ro
+      - ./front/dist:/var/www/front:ro
+      - ./docker/nginx/spa.conf:/etc/nginx/conf.d/default.conf:ro

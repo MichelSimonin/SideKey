@@ -3,7 +3,7 @@ DC = docker compose
 PHP = $(DC) exec php
 
 .DEFAULT_GOAL := help
-.PHONY: help init up down restart build logs ps sh composer console jwt-keys front-sh psql redis-cli db-migrate db-reset db-test db-seed db-backup db-restore test test-api test-front stan semgrep coverage audit uml clean
+.PHONY: help init up down restart build logs ps sh composer console jwt-keys front-sh psql redis-cli db-migrate db-reset db-test db-seed db-backup db-restore test test-api test-front stan semgrep coverage zap audit uml clean
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -93,6 +93,10 @@ stan: ## Analyse statique PHPStan (niveau 8, bloquante en CI)
 
 semgrep: ## Semgrep : tests des règles SideKey puis analyse (image Docker épinglée, comme la CI)
 	docker run --rm -v "$(CURDIR):/src" -w /src semgrep/semgrep:1.99.0@sha256:ae27024c16f7848cdbfd49c24ed0b78b13f13b85fcd7b87c679aaa8b0c0dce98 sh -c "semgrep --test --metrics=off semgrep && semgrep scan --metrics=off --error --config p/php --config p/security-audit --config semgrep/sidekey.yml api/src api/tests front/src"
+
+zap: ## Scan OWASP ZAP baseline sur une stack « type recette » isolée (compile le front d'abord), rapport dans zap-report/
+	$(DC) exec front npm run build
+	./scripts/zap-scan.sh
 
 coverage: ## Couverture : PHPUnit (Xdebug) et Vitest, rapports dans api/coverage et front/coverage
 	$(PHP) env XDEBUG_MODE=coverage php bin/phpunit --coverage-clover=coverage/clover.xml --coverage-html=coverage/html --coverage-text

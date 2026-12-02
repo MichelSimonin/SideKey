@@ -308,11 +308,46 @@ jobs:
           --config p/php --config p/security-audit --config semgrep/sidekey.yml
           api/src api/tests front/src
 
+  # Scan dynamique OWASP ZAP « baseline » (P-02, ENF-09) : stack « type recette » montée dans le job (SPA compilée et API
+  # en mode prod derrière Nginx, jeu d'essai chargé). Bloquant sur une alerte de risque élevé ; rapport publié en artefact.
+  zap:
+    name: Scan OWASP ZAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+
+      - name: Compiler le front
+        working-directory: front
+        run: npm ci --no-fund && npm run build
+
+      - name: Scan ZAP baseline (bloquant sur une alerte élevée)
+        env:
+          IMAGE_ZAP: ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+        run: ./scripts/zap-scan.sh
+
+      - name: Publier le rapport ZAP
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: rapport-zap
+          path: zap-report
+          retention-days: 14
+          if-no-files-found: ignore
+
   # Seul contrôle exigé par la protection de main : ajouter un job ici ne demande pas de modifier la règle
   ci-success:
     name: ci-success
     if: always()
-    needs: [api, phpstan, semgrep, front, docker, database]
+    needs: [api, phpstan, semgrep, front, docker, database, zap]
     runs-on: ubuntu-latest
     steps:
       - name: Tous les jobs doivent réussir
