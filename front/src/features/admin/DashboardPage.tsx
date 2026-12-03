@@ -68,7 +68,7 @@ export function DashboardPage() {
             {d.ventes.map((v, i) => (
               <li key={v.jour}>
                 <span>{Math.round(Number(v.montant))}</span>
-                <span className="bar" style={{ height: `${Math.max(2, (Number(v.montant) / max) * 100)}%`, background: i === d.ventes.length - 1 ? 'var(--ink)' : undefined }} />
+                <span className="bar" style={{ height: `${Math.max(2, (Number(v.montant) / max) * 80)}%`, background: i === d.ventes.length - 1 ? 'var(--ink)' : undefined }} />
                 <span className="hint">{day(v.jour)}</span>
               </li>
             ))}

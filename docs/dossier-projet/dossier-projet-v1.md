@@ -8,7 +8,7 @@
 | Activité type couverte | **AT2** — Concevoir et développer une application sécurisée organisée en couches · **AT3** (partie DevOps : CI/CD) |
 | Projet | SideKey, projet de formation en binôme (MSP) |
 | Auteurs | [Michel Simonin] · [Benjamin Nativel] |
-| Version du dossier | **v1 — 24/11/2026**, mise à jour le **01/12/2026** (première version rédigée en cours de projet ; mises à jour : conception C-03 et modèle de données le 24/11, puis à chaque feature livrée jusqu'à F-10, PR #55, et l'intégration de la maquette, PR #68) |
+| Version du dossier | **v1 — 24/11/2026**, mise à jour le **02/12/2026** (première version rédigée en cours de projet ; mises à jour : conception C-03 et modèle de données le 24/11, puis à chaque feature livrée jusqu'à F-10, PR #55, l'intégration de la maquette, PR #68, les tests de sécurité et de bout en bout, PR #70 et #71) |
 | Dépôt | `MichelSimonin/SideKey` sur GitHub |
 
 > **Comment lire cette version.** Le dossier est rédigé au fil du projet, comme le prévoit la définition de « terminé » du backlog. Chaque section porte un état :
@@ -188,6 +188,9 @@ Toutes les features prioritaires (S2) sont livrées, ainsi que cinq éléments d
 | #55 | Back-office des commandes : file « à vérifier », validation ou refus avec remboursement, journal d'audit consultable ; correctif de l'enrôlement A2F | F-10 (fermée) |
 | #67 | Dossier de projet complété jusqu'à F-10 et T-03 | L-03 (#34) |
 | #68 | Intégration de la maquette : thème sobre, tunnel E04 à E08, espace client E09 et E10 (profil, A2F facultative, export et suppression du compte), back-office E11 à E16 (tableau de bord, import de clés, modération des avis, comptes et rôles, journal), avis sur la fiche jeu ; API correspondantes | C-02 (#3), P-01, P-05, P-06, P-11, P-12 |
+| #69 | Dossier ramené à 40 pages hors annexes | L-03 (#34) |
+| #70 | Tests de sécurité des nouvelles routes, en-têtes de sécurité, scan OWASP ZAP en CI sur une stack « type recette » | P-02 (#20, fermée) |
+| #71 | Tests de bout en bout Playwright (achat FR / EN, A2F, import de clés) sous Chromium, Firefox et WebKit, audit axe ; corrections relevées par ces tests | P-03 (#21, fermée) |
 
 **Avancement par jour** (dates de fusion des PR) :
 
@@ -199,8 +202,9 @@ Toutes les features prioritaires (S2) sont livrées, ainsi que cinq éléments d
 | 26/11 | #49 clés de licence, #50 A2F, #51 commande, #52 back-office catalogue, #53 paiement | Tunnel complet par l'API : catalogue → panier → commande → paiement → clé |
 | 30/11 | #54 CI complète, #55 back-office des commandes | Qualité outillée (analyse statique, couverture) ; file « à vérifier » traitée par l'administrateur |
 | 01/12 | #67 dossier, #68 intégration de la maquette | Tunnel d'achat complet **dans le navigateur**, espace client, back-office complet, avis modérés |
+| 02/12 | #69 dossier, #70 sécurité et ZAP, #71 bout en bout | Sécurité et parcours d'achat vérifiés automatiquement sur une stack « type recette » à chaque PR |
 
-> ⏳ Les comptes rendus quotidiens (`docs/cr/AAAA-MM-JJ.md`) prévus au CDC §16.1 ne sont pas encore tenus : à démarrer pour alimenter ce paragraphe.
+Les comptes rendus quotidiens prévus au CDC §16.1 sont dans [`docs/cr/`](../cr/) : objectif du jour, PR fusionnées, difficultés et décisions, suite prévue. N'ayant pas été tenus au jour le jour, ils ont été **reconstitués le 02/12** à partir des PR et des décisions consignées ici ; ils sont tenus à jour depuis.
 
 ---
 
@@ -256,7 +260,11 @@ Diagrammes : [cas d'utilisation global](../uml/exports/uc-global.svg), [front-of
 
   Le menu du back-office ne montre que les sections permises par la session ; `/admin` ouvre le tableau de bord pour qui peut consulter les commandes. FR et EN complets.
 
-> ⏳ Insérer ici deux captures prises dans l'application : **E03** fiche jeu (offres, PEGI écrit, avis) et **E07** paiement (minuteur, bandeau « paiement fictif »). Les autres captures sont en [annexe D](#annexe-d--captures-décran).
+Deux écrans représentatifs, capturés dans l'application en fonctionnement (les autres sont en [annexe D](#annexe-d--captures-décran)) :
+
+![E03 : fiche jeu, offres par plateforme avec stock écrit, PEGI et avis](captures/E03-fiche-jeu.png)
+
+![E07 : paiement, étapes du tunnel, minuteur de réservation et carte de test](captures/E07-paiement.png)
 
 ### 5.3 Exigences transverses ✅
 
@@ -571,6 +579,15 @@ La file « à vérifier » est l'endroit où un humain tranche ce que l'anti-fra
 
 ---
 
+### 7.9 Vérification sur une stack « type recette » ✅ (P-02, P-03)
+
+Les tests unitaires et d'intégration ne voient pas la configuration de production. Le script `scripts/stack-recette.sh` monte donc, à chaque PR, une stack jetable proche de la recette : front compilé et API en mode `prod` derrière Nginx, sur une seule origine, **en HTTPS** (certificat autosigné), secrets tirés au hasard, jeu d'essai rechargé. Deux jobs l'utilisent :
+
+- **OWASP ZAP** (`scripts/zap-scan.sh`) : il a révélé une erreur 500 sur les avis, due à un `APP_SECRET` vide en production (le journal d'audit en dérive une clé), et des en-têtes manquants. La CSP n'autorise plus que l'origine elle-même, sans script inline ; COOP, CORP, COEP et Permissions-Policy sont posés.
+- **Playwright** (`scripts/e2e.sh`) : il a révélé que la connexion ne ramenait pas au tunnel d'achat, que le nom accessible du sélecteur de langue et du lien Panier ne contenait pas leur texte visible (WCAG 2.5.3, §11), et que WebKit refuse les cookies `Secure` en HTTP, d'où le passage de la stack en HTTPS.
+
+La limitation à 10 connexions par adresse et par 15 minutes (§7.3) s'applique aussi aux tests : la suite est séquentielle et sans rejeu.
+
 ## 8. Réalisations : extraits de code commentés
 
 > Le corps du dossier garde les cinq extraits qui portent les difficultés du sujet : la dernière clé, son chiffrement, le second facteur, la commande transactionnelle et l'avis unique. Les autres extraits (CI, client HTTP, authentification, catalogue, panier, comptes SGBD, back-office, paiement, décision « à vérifier ») sont en [annexe A](#annexe-a--extraits-de-code-complémentaires).
@@ -779,6 +796,8 @@ Le service vérifie avant l'écriture que le client a une commande **payée** co
 | API : intégration | PostgreSQL et Redis réels : dépôts, cache, panier, parcours HTTP complets (commande, paiement, back-office, espace client, comptes, avis), **concurrence réelle sur la dernière clé** | 416 / 416 ✅ |
 | API : sécurité | JWT falsifiés, matrice d'accès par HTTP, injections, XSS stockée, fichiers hostiles, **aucune clé ni donnée de carte en clair** nulle part, rejeu de paiement | 339 / 339 ✅ |
 | Front (Vitest) | Client HTTP, session, tous les écrans (E01 à E16) : champs, erreurs reliées, focus, FR / EN, HTML jamais interprété | 263 / 263 ✅ |
+| Bout en bout (Playwright) | Mise en place par l'interface (A2F du gestionnaire avec un vrai code TOTP, import de clés), puis achat complet en FR et en EN : recherche, panier, connexion avec retour au tunnel, carte refusée puis acceptée, révélation d'une clé **importée** ; audit axe sans violation grave sur chaque écran ; Chromium, Firefox et WebKit | 7 / 7 ✅ |
+| Scan OWASP ZAP | Scan *baseline* de la SPA et de l'API servies en production derrière Nginx (stack « type recette ») ; bloquant sur toute alerte élevée | 0 échec, 3 avertissements informatifs ✅ |
 | CI | Audits, PHPStan niveau 8, Semgrep, lint, build, tests SQL ; couverture PHP 98 % des services, front 94,9 % des lignes (seuil bloquant 90 %) | Verte sur chaque PR |
 
 Le détail des cas testés, partie par partie, est en [annexe B](#annexe-b--détail-des-tests).
@@ -846,27 +865,41 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 | 2021 | IETF, [draft « The Idempotency-Key HTTP Header Field »](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) — à vérifier par chaque candidat | Une clé choisie par le client rend un `POST` rejouable sans effet double ; la réponse d'origine doit être renvoyée ; une clé réutilisée avec une autre requête est une erreur | Contrat de l'en-tête `Idempotency-Key` de F-07 | Réponse rejouée, `409` si la clé vise une autre commande, empreinte du client et de la clé (aucune collision entre clients) |
 | 26/11/2026 | Observation sur le projet (conception de F-07) | Appeler un prestataire **hors transaction** (CDC §10.3) ouvre une fenêtre où deux requêtes peuvent toutes deux le joindre ; un « si pas déjà payé » applicatif ne la ferme pas | Risque de **double débit**, que le CDC ne traitait que par l'idempotence d'une même clé | Index unique partiel en base (`uq_paiement_commande_actif`), testé au niveau SQL, du dépôt et de l'API |
 | 26/11/2026 | Observation sur le projet (conception de F-07) | Un compteur Redis à TTL de 24 h n'est pas une fenêtre **glissante** : il repart de zéro à heure fixe | Un client pourrait acheter 10 clés avant et 10 après le changement de fenêtre (RG-14) | Ensemble trié horodaté, comptage des 86 400 dernières secondes, test avec des horloges simulées et un vrai Redis |
+| 02/12/2026 | Observation sur le projet (scan ZAP, P-02) | En production, le journal d'audit dérive sa clé de `kernel.secret` ; avec un `APP_SECRET` vide, la dérivation échoue et l'API répond 500 | Un secret absent ne se voit qu'en configuration de production, jamais en développement ni en test | Secrets injectés par la stack de recette, à reporter dans les environnements de T-04 ; ZAP bloquant en CI |
+| 02/12/2026 | Observation sur le projet (tests Playwright, P-03) | WebKit refuse un cookie `Secure` reçu en HTTP, même en local, quand Chromium et Firefox l'acceptent sur `localhost` | Le panier (cookie `Secure`) restait vide sous WebKit : un test limité à Chromium ne l'aurait pas vu | Stack de recette servie en HTTPS ; le drapeau `Secure` reste obligatoire |
 | 30/11/2026 | Observation sur le projet (recette manuelle de F-10) | En développement, React StrictMode exécute deux fois chaque effet ; un effet qui appelle une route **non idempotente** (ici le démarrage de l'enrôlement A2F, qui tire un nouveau secret) l'appelle donc deux fois | Le QR code affiché ne correspondait plus au secret enregistré : **tous les codes A2F étaient refusés** à l'enrôlement, sans erreur visible. Les tests unitaires, qui ne montaient pas le composant sous StrictMode, ne le voyaient pas | Requête mémorisée par jeton dans le composant (annexe A.10 s) ; test sous `<StrictMode>` ; principe retenu : un effet qui écrit côté serveur doit être idempotent ou dédoublonné |
 
 ---
 
-## 11. Situation de travail : recherche anglophone ⏳
+## 11. Situation de travail : recherche anglophone 🟡
 
-> À rédiger **individuellement** : décrire une recherche faite pendant le projet à partir d'une source en anglais, citer un court extrait et en donner la traduction.
+> À rédiger **individuellement** : décrire une recherche faite pendant le projet à partir d'une source en anglais, citer un court extrait et en donner la traduction. Proposition de Benjamin ci-dessous, à relire ; une autre piste suit.
 
-**Piste possible (à réécrire avec ses propres mots)** : pendant la mise en place des tests (PR #37), les tests fonctionnels Symfony échouaient avec l'erreur `You cannot create the client used in functional tests if the "framework.test" config is not set to true.` La documentation de Symfony sur les fichiers `.env`, en anglais, indique : « Real environment variables win over .env files. » (*Les vraies variables d'environnement l'emportent sur les fichiers .env.*) La variable `APP_ENV=dev`, imposée par `compose.yaml`, écrasait donc `APP_ENV=test` demandé par PHPUnit. Correction : retirer la variable de `compose.yaml` et laisser `api/.env` la définir.
+**Contexte.** Le 02/12/2026, le premier lancement des tests de bout en bout (P-03) échoue dès l'écran d'enrôlement : l'audit axe signale une violation « grave » `label-content-name-mismatch` sur le sélecteur de langue et le lien Panier. Le bouton affiche « FR » mais son nom accessible était « Français » ; le lien affiche « Panier 0 » mais s'annonçait « Panier, 0 clé ».
+
+**Recherche.** La règle d'axe renvoie au critère 2.5.3 *Label in Name* des WCAG 2.1 (W3C), en anglais. Le critère exige que, pour un composant dont l'étiquette contient du texte, « *the name contains the text that is presented visually* » (*le nom accessible contient le texte affiché à l'écran*). La page *Understanding 2.5.3* explique pourquoi : un utilisateur de commande vocale dit ce qu'il voit (« cliquer FR ») ; si le nom ne contient pas ce mot, la commande ne trouve pas le bouton. Elle recommande aussi que le texte visible soit placé **au début** du nom.
+
+**Résultat.** Plutôt que de masquer la règle, le nom a été reconstruit à partir du texte visible : « FR Français » (le mot complet reste lu par les lecteurs d'écran, dans un texte visuellement masqué) et « Panier, 0 clé », où « Panier » est le texte visible lui-même. Les tests unitaires qui cherchaient le bouton par son ancien nom exact ont été adaptés, et l'audit axe tourne désormais sur chaque écran à chaque PR.
+
+**Autre piste (à réécrire avec ses propres mots)** : pendant la mise en place des tests (PR #37), les tests fonctionnels Symfony échouaient avec l'erreur `You cannot create the client used in functional tests if the "framework.test" config is not set to true.` La documentation de Symfony sur les fichiers `.env`, en anglais, indique : « Real environment variables win over .env files. » (*Les vraies variables d'environnement l'emportent sur les fichiers .env.*) La variable `APP_ENV=dev`, imposée par `compose.yaml`, écrasait donc `APP_ENV=test` demandé par PHPUnit. Correction : retirer la variable de `compose.yaml` et laisser `api/.env` la définir.
 
 ---
 
 ## 12. Conclusion et perspectives 🟡
 
-**À ce stade (01/12/2026)**, la conception est complète et documentée (besoins, maquettes desktop puis interactives, architecture, données, sécurité, 9 ADR, 17 diagrammes) et le socle technique est en place (environnement Docker, CI complète avec analyse statique, Semgrep et couverture à seuil bloquant, protection de `main`, backlog outillé). Toutes les features prioritaires sont fusionnées : l'API couvre le parcours **catalogue → panier → commande → paiement simulé → révélation de la clé**, avec l'authentification JWT, l'A2F du back-office, l'import chiffré des clés, l'anti-fraude et le back-office (catalogue, commandes « à vérifier », journal d'audit). Les points délicats du sujet sont prouvés par des tests qui tournent à chaque PR : la dernière clé n'est vendue qu'une fois même à 8 acheteurs simultanés, et aucune clé n'apparaît en clair ni en base, ni dans les journaux, ni dans les réponses. Depuis l'intégration de la maquette, **tout le parcours se fait dans le navigateur** : achat, révélation de la clé, espace client, back-office complet et avis modérés.
+**À ce stade (02/12/2026)**, la conception est complète et documentée (besoins, maquettes desktop puis interactives, architecture, données, sécurité, 9 ADR, 17 diagrammes) et le socle technique est en place (environnement Docker, CI complète avec analyse statique, Semgrep et couverture à seuil bloquant, protection de `main`, backlog outillé). Toutes les features prioritaires sont fusionnées : l'API couvre le parcours **catalogue → panier → commande → paiement simulé → révélation de la clé**, avec l'authentification JWT, l'A2F du back-office, l'import chiffré des clés, l'anti-fraude et le back-office (catalogue, commandes « à vérifier », journal d'audit). Les points délicats du sujet sont prouvés par des tests qui tournent à chaque PR : la dernière clé n'est vendue qu'une fois même à 8 acheteurs simultanés, et aucune clé n'apparaît en clair ni en base, ni dans les journaux, ni dans les réponses. Depuis l'intégration de la maquette, **tout le parcours se fait dans le navigateur** : achat, révélation de la clé, espace client, back-office complet et avis modérés. Il est rejoué à chaque PR par Playwright, en français et en anglais, dans trois navigateurs, sur une stack servie comme en production et scannée par OWASP ZAP.
 
 **Ce qui reste pour la v1** : la mise en service de la recette (T-04), l'e-mail de confirmation, puis la livraison (L-01 à L-05).
 
 **Perspectives v2** (CDC §18 et ADR) : prestataire de paiement réel, rotation versionnée de la clé maître de chiffrement, sauvegardes externalisées, import asynchrone des clés, A2F généralisée, application mobile native consommant la même API.
 
-> ⏳ Bilan personnel à rédiger en fin de projet : difficultés, apprentissages, ce que je ferais autrement.
+**Bilan (base commune, à personnaliser par chaque candidat)**
+
+- **Ce qui a fonctionné** : la règle « une feature de bout en bout par personne, relue par l'autre » a donné des PR complètes (API, base, front, tests, traductions) ; mettre les invariants dans la base (contraintes, `FOR UPDATE`, index uniques partiels) plutôt que dans le code a rendu les cas concurrents démontrables.
+- **Ce qui a été difficile** : les défauts qui n'apparaissent qu'en conditions réelles. React StrictMode qui double un appel d'enrôlement, un secret vide en production, un cookie `Secure` refusé par un seul navigateur, un graphique vide une fois la CSP et le build de production en place : aucun n'était visible dans les tests unitaires.
+- **Ce que nous ferions autrement** : monter la stack « type recette » et les tests de bout en bout **dès le premier jour**, et tenir les comptes rendus quotidiens au fil de l'eau plutôt que de les reconstituer.
+
+> ⏳ Bilan personnel à ajouter par chaque candidat : ce qu'il a appris, ce qu'il défendra seul à l'oral.
 
 ---
 
@@ -874,17 +907,17 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 
 ### 13.1 Fait
 
-Conception complète (besoins, maquettes Figma et Penpot, 9 ADR, 17 diagrammes, MCD / MLD / MPD, DICP) ; socle et CI complète (T-00, T-03) ; base de données et PL/pgSQL (T-01, T-02) ; les dix features prioritaires F-01 à F-10 ; l'intégration de la maquette (C-02) et cinq éléments du pool (P-01, P-05, P-06, P-11, P-12). Le tableau détaillé, avec les preuves dans le dépôt, est en [annexe C](#annexe-c--état-détaillé-de-ce-qui-est-fait).
+Conception complète (besoins, maquettes Figma et Penpot, 9 ADR, 17 diagrammes, MCD / MLD / MPD, DICP) ; socle et CI complète (T-00, T-03) ; base de données et PL/pgSQL (T-01, T-02) ; les dix features prioritaires F-01 à F-10 ; l'intégration de la maquette (C-02) et sept éléments du pool (P-01, P-02, P-03, P-05, P-06, P-11, P-12). Le tableau détaillé, avec les preuves dans le dépôt, est en [annexe C](#annexe-c--état-détaillé-de-ce-qui-est-fait).
 
 ### 13.2 Pas encore fait
 
 | Domaine | Reste à faire | Ticket |
 |---|---|---|
-| Maquettes | Revue persona à deux avec la grille ; fermer l'issue C-02 | C-02 (#3) |
+| Maquettes | Revue persona à deux avec la grille | C-02 (#3, fermée) |
 | Socle | CODEOWNERS, modèles d'issue et de PR, CONTRIBUTING, import du ruleset de `main` | T-00 (#2) |
 | Déploiement | Hébergeur UE, recette automatique, production sur tag | T-04 (#6) |
 | Fonctionnel | E-mail de confirmation (US-33) ; remboursement d'une commande déjà payée (RG-20) ; réinitialisation du mot de passe (P-04) ; alerte de stock bas (P-09, la liste existe dans le tableau de bord) ; fusion du panier invité (P-10) | Pool |
-| Dossier | Comptes rendus quotidiens, veille personnelle (§10, premières entrées faites), recherche anglophone (§11), extrait du pipeline de déploiement (§8.5), cas k6 et paiement après expiration du jeu d'essai de l'achat concurrent (§9.3.2), captures prises dans l'application (E02, E03, E07, E11, E15), bilan | L-03 (#34) |
+| Dossier | Personnalisation par chaque candidat (§4.3, veille §10, recherche anglophone §11, bilan §12) ; extrait du pipeline de déploiement (§8.6) et cas k6 (§9.3.2), qui attendent la recette (T-04) | L-03 (#34) |
 | Livraison | Tests de sécurité croisés et audit RGAA, v1.0.0 et restauration, diaporama, répétition | L-01, L-02, L-04, L-05 |
 
 ### 13.3 Points de vigilance
@@ -902,6 +935,8 @@ Conception complète (besoins, maquettes Figma et Penpot, 9 ADR, 17 diagrammes, 
 - **Outillage** : `make coverage` appelle `php` sur le poste pour contrôler le seuil, alors que PHP n'est installé que dans le conteneur ; le script se lance à la main dans le conteneur en attendant une correction du Makefile.
 - **Maquettes** : le plan Starter de Figma limite le fichier à 3 pages et l'outil d'automatisation à un quota mensuel, atteint ; les maquettes interactives et les wireframes ont donc été faits dans **Penpot**. Les deux outils coexistent : Figma pour les premières maquettes desktop, Penpot pour la version de référence.
 - **Avis (P-01)** : le jeu d'essai contient 25 avis (15 publiés, 6 en attente, 4 refusés) pour la démonstration de E15. La langue d'un avis est celle du compte de l'auteur ; la détection automatique prévue au §6.5 n'est pas faite.
+- **Captures du dossier** : elles sont produites par `scripts/captures.sh` (Playwright sur la stack « type recette », jeu d'essai frais) et se refont en une commande après une évolution de l'interface. Le script retire l'A2F factice de l'administrateur pour qu'il s'enrôle. Ce travail a révélé deux défauts corrigés : le graphique du tableau de bord était vide (hauteur des barres non calculée) et l'anglais disait « 1 reviews ».
+- **Tests de bout en bout** : l'audit axe est joué sous Chromium et WebKit seulement, son injection faisant planter la page Firefox dans le pilote Playwright sous Linux ; le parcours reste vérifié sous Firefox. Les comptes clients sont choisis sans commande en attente dans le jeu d'essai (client09 en a une).
 - **Tests front sous charge** : deux tests du tunnel échouaient de temps en temps quand la suite tournait avec la couverture ; le délai d'attente de Testing Library est passé de 1 à 3 s et le test du minuteur attend l'affichage au lieu de le supposer.
 - **Dossier individuel** : les §4.3, §10, §11 et §12 doivent être personnalisés par chaque candidat.
 - **Traçabilité** : la case « Dossier de projet complété » de C-03 a été cochée avant que le dossier n'existe ; elle est devenue vraie avec la fusion de la PR #41.
@@ -1514,7 +1549,47 @@ Un test rend le composant sous `<StrictMode>` et vérifie qu'un seul enrôlement
 | Espace client et RGPD | `PATCH /api/moi`, export JSON sans secret, suppression par anonymisation, A2F facultative pour les clients (enrôlement, codes de secours, retrait sous mot de passe et code), chaque action tracée (P-05, P-06) | `api/src/Service/Compte/`, `api/src/Controller/Api/EspaceClientController.php` |
 | Comptes et rôles | Liste des comptes sans secret, changement de rôle par l'ADMIN avec A2F, son propre rôle protégé, trace `ROLE_MODIFIE` (US-55) | `api/src/Service/Admin/`, `api/src/Controller/Admin/UtilisateursAdminController.php` |
 | Avis et modération | Avis réservé à l'acheteur, un par jeu, renvoyé en modération à chaque modification ; avis publiés sur la fiche ; file de modération, publication, refus motivé, traces (P-01) | `api/src/Service/Avis/`, `api/src/Repository/AvisRepository.php`, `front/src/features/avis/`, `front/src/features/admin/ModerationPage.tsx` |
+| Sécurité vérifiée en conditions de production | Stack « type recette » jetable en HTTPS, tests de sécurité des routes ajoutées par #68, en-têtes de sécurité, scan OWASP ZAP bloquant en CI (P-02) | `scripts/stack-recette.sh`, `scripts/zap-scan.sh`, `docker/nginx/spa.conf`, `api/tests/Security/` |
+| Tests de bout en bout | Achat FR / EN, A2F, import de clés, audit axe, trois navigateurs, en CI (P-03) ; captures du dossier générées | `e2e/`, `scripts/e2e.sh`, `scripts/captures.sh`, `docs/dossier-projet/captures/` |
+
 
 ### Annexe D — Captures d'écran
 
-> ⏳ À insérer, prises dans l'application en FR : E01 accueil, E02 catalogue, E04 panier, E05 connexion et seconde étape, E06 récapitulatif, E08 confirmation, E09 Mes clés, E10 profil, E11 tableau de bord, E12 jeux et offres, E13 import de clés, E14 commandes à vérifier, E15 modération, E16 comptes et journal ; plus une capture en EN (E03) et une en largeur mobile (E02).
+Captures prises le 02/12/2026 dans l'application en fonctionnement (stack « type recette », jeu d'essai), en français sauf mention, par `scripts/captures.sh`. E03 et E07 sont au §5.2.
+
+![E01 : accueil](captures/E01-accueil.png)
+
+![E02 : catalogue, filtres et pagination](captures/E02-catalogue.png)
+
+![E02 : catalogue en largeur mobile (390 px)](captures/E02-catalogue-mobile.png)
+
+![E03 : fiche jeu en anglais](captures/E03-fiche-jeu-en.png)
+
+![E04 : panier](captures/E04-panier.png)
+
+![E05 : connexion](captures/E05-connexion.png)
+
+![E05 : enrôlement A2F obligatoire du back-office (compte de la stack jetable)](captures/E05-enrolement-a2f.png)
+
+![E06 : récapitulatif de commande](captures/E06-recapitulatif.png)
+
+![E08 : confirmation](captures/E08-confirmation.png)
+
+![E09 : Mes clés, une clé révélée](captures/E09-mes-cles.png)
+
+![E10 : profil et sécurité](captures/E10-profil.png)
+
+![E11 : tableau de bord](captures/E11-tableau-de-bord.png)
+
+![E12 : jeux et offres](captures/E12-jeux.png)
+
+![E13 : import de clés et rapport](captures/E13-import-cles.png)
+
+![E14 : file des commandes « à vérifier »](captures/E14-commandes-a-verifier.png)
+
+![E15 : modération des avis](captures/E15-moderation-avis.png)
+
+![E16 : comptes et rôles](captures/E16-comptes-roles.png)
+
+![E16 : journal d'audit](captures/E16-journal-audit.png)
+

@@ -170,7 +170,8 @@
       "soldOut": "Out of stock",
       "pegi": "PEGI {{age}}",
       "platforms": "Platforms: {{list}}",
-      "rating": "Rated {{rating}} out of 5 ({{count}} reviews)",
+      "rating_one": "Rated {{rating}} out of 5 ({{count}} review)",
+      "rating_other": "Rated {{rating}} out of 5 ({{count}} reviews)",
       "noRating": "Not rated yet"
     },
     "pagination": {
@@ -198,7 +199,8 @@
     "adding": "Adding…",
     "added": "Added to cart.",
     "addError": "This offer could not be added to the cart.",
-    "rating": "Average rating: {{rating}} / 5 ({{count}} reviews)",
+    "rating_one": "Average rating: {{rating}} / 5 ({{count}} review)",
+    "rating_other": "Average rating: {{rating}} / 5 ({{count}} reviews)",
     "noReviews": "No reviews yet",
     "notFoundTitle": "Game not found",
     "notFoundText": "This game does not exist or is no longer in the catalogue.",
