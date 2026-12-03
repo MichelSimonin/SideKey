@@ -157,6 +157,8 @@ export type Dashboard = {
 
 export const ROLES = ['CLIENT', 'MODERATEUR', 'GESTIONNAIRE', 'ADMIN'] as const
 export type Role = (typeof ROLES)[number]
+/** Rôles qu'un administrateur peut donner : le rôle ADMIN ne se donne ni ne se retire depuis le back-office (refusé par l'API). */
+export const ASSIGNABLE_ROLES = ['CLIENT', 'MODERATEUR', 'GESTIONNAIRE'] as const satisfies readonly Role[]
 
 export type AdminAccount = {
   id: string

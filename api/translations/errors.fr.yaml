@@ -44,6 +44,7 @@ error:
     a2f_obligatoire: "La double authentification est obligatoire pour ce compte : elle ne peut pas être retirée."
     utilisateur_introuvable: "Ce compte n'existe pas."
     role_soi_meme: 'Vous ne pouvez pas changer votre propre rôle.'
+    role_administrateur: 'Le rôle administrateur ne se donne ni ne se retire depuis le back-office.'
     # Commandes (F-06)
     compte_non_verifie: 'Vérifiez votre adresse e-mail avant de commander.'
     panier_vide: 'Votre panier est vide.'
