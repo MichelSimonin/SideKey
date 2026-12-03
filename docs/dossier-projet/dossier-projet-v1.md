@@ -821,7 +821,7 @@ Aucun extrait n'est en attente : le pipeline de déploiement et le retour arriè
 | API : intégration | PostgreSQL et Redis réels : dépôts, cache, panier, parcours HTTP complets (commande, paiement, back-office, espace client, comptes, avis), **concurrence réelle sur la dernière clé** | 416 / 416 ✅ |
 | API : sécurité | JWT falsifiés, matrice d'accès par HTTP, injections, XSS stockée, fichiers hostiles, **aucune clé ni donnée de carte en clair** nulle part, rejeu de paiement | 339 / 339 ✅ |
 | Front (Vitest) | Client HTTP, session, tous les écrans (E01 à E16) : champs, erreurs reliées, focus, FR / EN, HTML jamais interprété, titre de page et focus à la navigation | 271 / 271 ✅ |
-| Bout en bout (Playwright) | Tunnel d'achat FR et EN (Chromium et WebKit), connexion A2F, import de clés ; **audit RGAA** des écrans principaux ; **sondes OWASP** rejouées sur la pile réelle (§7.10) | Verte en CI |
+| Bout en bout (Playwright) | Tunnel d'achat FR et EN (Chromium, Firefox et WebKit), connexion A2F, import de clés ; **audit RGAA** des écrans principaux ; **sondes OWASP** rejouées sur la pile réelle (§7.10) | Verte en CI |
 | CI | Audits, PHPStan niveau 8, Semgrep, lint, build, tests SQL, **migrations Doctrine rejouées sur base vide et schéma comparé**, images de production construites et contrôlées, compose, Caddyfile et scripts d'exploitation validés (ShellCheck) ; couverture PHP 98 % des services, front 94,9 % des lignes (seuil bloquant 90 %) | Verte sur chaque PR |
 
 Le détail des cas testés, partie par partie, est en [annexe B](#annexe-b--détail-des-tests).

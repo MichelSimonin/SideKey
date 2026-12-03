@@ -8,7 +8,7 @@ Audit des écrans principaux, ticket **L-01** (critère « Audit RGAA des écran
 |---|---|---|
 | Règles automatiques WCAG 2.1 A et AA + bonnes pratiques | axe-core 4.14 (`@axe-core/playwright`) | Contrastes, noms accessibles, étiquettes de champs, rôles ARIA, structure des titres, repères de page, images, tableaux |
 | Contrôles propres à SideKey, que l'automatique ne voit pas | Playwright (`e2e/tests/audit-rgaa.spec.ts`) | Langue de la page (RGAA 8.3), un seul titre de niveau 1 (9.1), une zone « main », **titre de page propre à chaque écran (8.5)**, focus clavier visible (10.7), focus qui avance sans piège (12.8, 12.9), réaffichage à 320 px sans défilement horizontal (10.11) |
-| Parcours d'achat | `e2e/tests/achat.spec.ts` | Chaque écran du tunnel passe axe, en français et en anglais, sous Chromium et WebKit |
+| Parcours d'achat | `e2e/tests/achat.spec.ts` | Chaque écran du tunnel passe axe, en français et en anglais, sous Chromium, Firefox et WebKit |
 
 **Les deux familles tournent dans la CI** (job « Tests de bout en bout ») : une régression sur un de ces points bloque la fusion. Le seuil est strict : aucune violation critique, grave **ou modérée** ; les violations mineures sont écrites dans `e2e/resultats/audit-rgaa.json`.
 

@@ -65,8 +65,16 @@ async function verifierFocusClavier(page: Page, ecran: string) {
 async function verifierReaffichage(page: Page, ecran: string) {
   const initiale = page.viewportSize()
   await page.setViewportSize({ width: 320, height: 640 })
-  const debordement = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-  expect(debordement, `${ecran} : défilement horizontal à 320 px`).toBeLessThanOrEqual(0)
+  const { debordement, fautifs } = await page.evaluate(() => {
+    const largeur = document.documentElement.clientWidth
+    const fautifs = [...document.body.querySelectorAll('*')]
+      .filter((el) => el.getBoundingClientRect().right > largeur + 0.5 && getComputedStyle(el).position !== 'fixed')
+      .slice(0, 5)
+      .map((el) => `${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).split(' ').join('.')}` : ''}`)
+    return { debordement: document.documentElement.scrollWidth - largeur, fautifs }
+  })
+  // Les éléments qui dépassent sont nommés dans le message : le défaut se trouve sans rejouer le test à la main.
+  expect(debordement, `${ecran} : défilement horizontal à 320 px (${fautifs.join(', ')})`).toBeLessThanOrEqual(0)
   if (initiale !== null) await page.setViewportSize(initiale)
 }
 
