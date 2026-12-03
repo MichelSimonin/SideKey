@@ -46,3 +46,5 @@ jobs:
       sha: ${{ needs.cible.outputs.sha }}
       tag: ${{ needs.cible.outputs.sha }}
       build: true
+    # Sans « inherit », le workflow réutilisable ne reçoit pas les secrets de son environnement (ils arrivent vides)
+    secrets: inherit
