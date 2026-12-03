@@ -152,7 +152,7 @@ Règles d'attribution du pool : le premier membre libre prend la feature la mieu
 | M1 — Michel Simonin | T-01 schéma, rôles SGBD, jeu d'essai, sauvegarde · F-03 authentification JWT et RBAC · F-01 catalogue et cache Redis · F-04 A2F du back-office · F-09 back-office du catalogue · F-07 paiement simulé et anti-fraude · T-03 CI complète ; conception : modèle de données, ADR, DICP (C-03), maquettes desktop FR (C-02, #40) | #38, #40, #44, #47, #48, #50, #52, #53, #54 |
 | M2 — Benjamin Nativel | T-00 CI · F-02 internationalisation · T-02 PL/pgSQL défensif · F-05 panier et réservation · F-08 clés de licence · F-06 commande et concurrence · F-10 back-office des commandes et journal d'audit ; conception : inventaire des écrans, enchaînement et premières maquettes desktop (C-02, #39), décisions du modèle de données, première version du dossier (L-03) ; **intégration de la maquette** (C-02) : tunnel, espace client, back-office et, pris dans le pool, P-01 avis et modération, P-05 droits RGPD, P-06 A2F client, P-11 écran du journal, P-12 tableau de bord ; dossier complété (L-03) | #37, #39, #41, #42, #43, #45, #46, #49, #51, #55, #67, #68 |
 
-Toutes les features prioritaires (S2) sont livrées, ainsi que cinq éléments du pool (P-01, P-05, P-06, P-11, P-12) et l'intégration de la maquette. Reste attribué : M2 → T-04 (déploiement continu : pipeline, images, scripts, retour arrière et essai local livrés dans sa PR ; le premier déploiement sur la machine de recette reste à faire). Le reste du pool (P-02 à P-04, P-07 à P-10, P-13) se répartit selon les règles ci-dessus.
+Toutes les features prioritaires (S2) sont livrées, ainsi que cinq éléments du pool (P-01, P-05, P-06, P-11, P-12) et l'intégration de la maquette. Reste attribué : M2 → T-04 (déploiement continu : pipeline, images, scripts, retour arrière et essai local livrés dans sa PR ; le premier déploiement sur la machine de recette a réussi le 3 décembre 2026). Le reste du pool (P-02 à P-04, P-07 à P-10, P-13) se répartit selon les règles ci-dessus.
 
 > ⏳ **À compléter par chaque candidat** : dans son propre dossier, mettre en avant ses features (ci-dessus) et ce qu'il en défendra seul à l'oral.
 
@@ -441,6 +441,7 @@ SELECT id FROM cle_licence
 | Opération | Mesure | Cible |
 |---|---|---|
 | Déploiement complet : base vierge, 12 migrations, jeu d'essai | 19 à 27 s | < 10 min après la fusion (ENF-13) |
+| **Réel, sur la machine de recette** : fusion → application en ligne (3 décembre 2026) | 1 min 38 s | < 10 min après la fusion (ENF-13) |
 | Retour arrière vers la version précédente (`rollback.sh`) | 10 s | — |
 | Restauration de la base après destruction d'une table (`restore.sh`) | 12 s | RTO 1 h (ENF-14) |
 
@@ -891,7 +892,7 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 
 **À ce stade (02/12/2026)**, la conception est complète et documentée (besoins, maquettes desktop puis interactives, architecture, données, sécurité, 10 ADR, 17 diagrammes) et le socle technique est en place (environnement Docker, CI complète avec analyse statique, Semgrep et couverture à seuil bloquant, protection de `main`, backlog outillé). Toutes les features prioritaires sont fusionnées : l'API couvre le parcours **catalogue → panier → commande → paiement simulé → révélation de la clé**, avec l'authentification JWT, l'A2F du back-office, l'import chiffré des clés, l'anti-fraude et le back-office (catalogue, commandes « à vérifier », journal d'audit). Les points délicats du sujet sont prouvés par des tests qui tournent à chaque PR : la dernière clé n'est vendue qu'une fois même à 8 acheteurs simultanés, et aucune clé n'apparaît en clair ni en base, ni dans les journaux, ni dans les réponses. Depuis l'intégration de la maquette, **tout le parcours se fait dans le navigateur** : achat, révélation de la clé, espace client, back-office complet et avis modérés. Le **pipeline de déploiement** (images de production, déploiement par SSH, retour arrière) est écrit et éprouvé en local ; il reste à le mettre en service sur la machine de recette.
 
-**Ce qui reste pour la v1** : le premier déploiement sur la machine de recette (T-04, accès et secrets à créer), l'e-mail de confirmation, puis la livraison (L-01 à L-05).
+**Ce qui reste pour la v1** : l'e-mail de confirmation, puis la livraison (L-01 à L-05).
 
 **Perspectives v2** (CDC §18 et ADR) : prestataire de paiement réel, rotation versionnée de la clé maître de chiffrement, sauvegardes externalisées, import asynchrone des clés, A2F généralisée, application mobile native consommant la même API.
 
@@ -919,7 +920,7 @@ Conception complète (besoins, maquettes Figma et Penpot, 10 ADR, 17 diagrammes,
 ### 13.3 Points de vigilance
 
 - **Planning** : les dix features prioritaires (F-01 à F-10) et la CI complète (T-03) sont fusionnées dans `main`. Les écrans du tunnel et du back-office sont intégrés (#68). La priorité suivante est le **déploiement en recette** (T-04), puis la livraison.
-- **Recette** : le pipeline est écrit et éprouvé en local (§6.9), mais **aucun déploiement n'a encore eu lieu sur la machine de recette** (secrets et accès SSH à créer) ; la case « déployé en recette et montré lors de la démo » de la définition de terminé ne peut être cochée pour aucune feature livrée avant ce premier déploiement.
+- **Recette** : le pipeline est écrit et éprouvé en local (§6.9), et **le premier déploiement sur la machine de recette a réussi le 3 décembre 2026** (1 min 38 s). La recette n'est joignable que depuis le réseau privé Tailscale : la case « déployé en recette et montré lors de la démo » de la définition de terminé se coche après la démonstration, pour chaque feature.
 - **Comptes du jeu d'essai et A2F** : les deux comptes à A2F du jeu d'essai (admin et un client) ont un faux secret TOTP, illisible : leur code est refusé (401, pas de 500). Pour la démonstration, désactiver l'A2F du compte admin en base de développement (il passe alors par l'enrôlement) ou utiliser le gestionnaire, qui s'enrôle à sa première connexion. L'enrôlement exige `TOTP_ENC_KEY` dans `api/.env.local` : sans elle, l'API répond « Erreur interne ».
 - **Proxy et adresse du client** : la limitation de débit s'appuie sur `Request::getClientIp()` ; derrière Caddy et Nginx, `trusted_proxies` est configuré par T-04 (variable `SYMFONY_TRUSTED_PROXIES`, testé). Docker Desktop (Windows) masque toutefois l'adresse réelle des visiteurs : la limitation de débit y voit une seule adresse, ce qui disparaît sur un hôte Linux.
 - **Commande (F-06)** : choix du binôme, un client n'a **qu'une commande en attente de paiement à la fois** (le CDC ne le dit pas ; cela empêche un double clic de réserver deux fois le même panier). Le paiement (F-07) appelle `fn_valider_commande`, arrête le minuteur et invalide le cache du catalogue ; les écrans du tunnel (E04, E06 à E08) sont intégrés (#68).
