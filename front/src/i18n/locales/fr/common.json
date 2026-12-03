@@ -278,6 +278,10 @@
       "deactivateFor": "Désactiver {{title}}",
       "deactivateConfirm": "Désactiver « {{title}} » ? Le jeu disparaît du catalogue ; ses offres, ses clés et l'historique des commandes sont conservés.",
       "deactivated": "« {{title}} » a été désactivé.",
+      "delete": "Supprimer",
+      "deleteFor": "Supprimer {{title}}",
+      "deleteConfirm": "Supprimer définitivement « {{title}} » ? Cette action est irréversible. Elle n'est possible que pour un jeu sans offre ni avis ; sinon, désactivez-le.",
+      "deleted": "« {{title}} » a été supprimé.",
       "searchForm": "Recherche dans les jeux"
     },
     "editor": {

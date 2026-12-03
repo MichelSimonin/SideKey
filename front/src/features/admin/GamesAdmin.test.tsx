@@ -99,6 +99,54 @@ describe('écran E12 — liste des jeux (US-50)', () => {
     expect(screen.getByText('Inactif')).toBeInTheDocument()
   })
 
+  it('supprime définitivement un jeu sans offre après confirmation', async () => {
+    const user = userEvent.setup()
+    let present = true
+    const { calls } = stubServer(({ method, path }) => {
+      if (method === 'DELETE' && path === 'admin/jeux/jeu-1/definitif') {
+        present = false
+        return noContent()
+      }
+      if (path === 'admin/jeux') return jsonResponse({ jeux: present ? [row(1, { nombreOffres: 0 })] : [], page: 1, nombrePages: 1, total: present ? 1 : 0 })
+      return undefined
+    })
+    renderAt('/admin/jeux')
+    await screen.findByRole('table')
+
+    await user.click(screen.getByRole('button', { name: 'Supprimer Jeu 1' }))
+    expect(screen.getByRole('group', { name: /^Supprimer définitivement « Jeu 1 »/ })).toHaveTextContent('irréversible')
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+
+    expect(await screen.findByText('« Jeu 1 » a été supprimé.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Supprimer Jeu 1' })).not.toBeInTheDocument())
+  })
+
+  it('ne propose pas de supprimer un jeu qui a des offres (il se désactive)', async () => {
+    stubServer(() => jsonResponse({ jeux: [row(1, { nombreOffres: 2 })], page: 1, nombrePages: 1, total: 1 }))
+    renderAt('/admin/jeux')
+    await screen.findByRole('table')
+
+    expect(screen.queryByRole('button', { name: /Supprimer/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Désactiver Jeu 1' })).toBeInTheDocument()
+  })
+
+  it('affiche le refus de l’API quand le jeu est encore utilisé (avis)', async () => {
+    const user = userEvent.setup()
+    stubServer(({ method, path }) => {
+      if (method === 'DELETE') return jsonResponse({ message: 'Suppression impossible : cet élément est encore utilisé. Désactivez-le plutôt.' }, 409)
+      return path === 'admin/jeux' ? jsonResponse({ jeux: [row(1, { nombreOffres: 0 })], page: 1, nombrePages: 1, total: 1 }) : undefined
+    })
+    renderAt('/admin/jeux')
+    await screen.findByRole('table')
+
+    await user.click(screen.getByRole('button', { name: 'Supprimer Jeu 1' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+
+    expect(await screen.findByText(/Suppression impossible/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Supprimer Jeu 1' })).toBeInTheDocument()
+  })
+
   it('ne propose pas de désactiver un jeu déjà inactif', async () => {
     stubServer(() => jsonResponse({ jeux: [row(1, { actif: false })], page: 1, nombrePages: 1, total: 1 }))
     renderAt('/admin/jeux')

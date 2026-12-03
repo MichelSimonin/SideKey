@@ -6,7 +6,7 @@ import { SelectField } from '../../components/ui/SelectField'
 import { TextField } from '../../components/ui/TextField'
 import { useRequest } from '../../hooks/useRequest'
 import { Pagination } from '../catalogue/Pagination'
-import { deactivateGame, fetchAdminGames } from './adminApi'
+import { deactivateGame, deleteGame, fetchAdminGames } from './adminApi'
 import { adminFeedback } from './adminFeedback'
 import type { GameStatus } from './types'
 
@@ -58,6 +58,18 @@ export function GamesAdminPage() {
     try {
       await deactivateGame(id)
       setNotice(t('admin.games.deactivated', { title }))
+      reload()
+    } catch (failure) {
+      setError(adminFeedback(failure, t).form ?? t('auth.errors.generic'))
+    }
+  }
+
+  async function remove(id: string, title: string) {
+    setNotice('')
+    setError('')
+    try {
+      await deleteGame(id)
+      setNotice(t('admin.games.deleted', { title }))
       reload()
     } catch (failure) {
       setError(adminFeedback(failure, t).form ?? t('auth.errors.generic'))
@@ -155,6 +167,14 @@ export function GamesAdminPage() {
                             visibleLabel={t('admin.games.deactivate')}
                             prompt={t('admin.games.deactivateConfirm', { title: game.titre })}
                             onConfirm={() => deactivate(game.id, game.titre)}
+                          />
+                        ) : null}
+                        {game.nombreOffres === 0 ? (
+                          <ConfirmButton
+                            label={t('admin.games.deleteFor', { title: game.titre })}
+                            visibleLabel={t('admin.games.delete')}
+                            prompt={t('admin.games.deleteConfirm', { title: game.titre })}
+                            onConfirm={() => remove(game.id, game.titre)}
                           />
                         ) : null}
                       </div>

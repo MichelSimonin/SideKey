@@ -18,6 +18,8 @@ if [ -f .env.incoming ]; then
         grep -vE '^(JWT_SECRET_KEY_B64|JWT_PUBLIC_KEY_B64|JWT_SECRET_KEY|JWT_PUBLIC_KEY|IMAGE_TAG)=' .env.incoming || true
         printf 'JWT_SECRET_KEY="%s"\n' "$(pem JWT_SECRET_KEY_B64)"
         printf 'JWT_PUBLIC_KEY="%s"\n' "$(pem JWT_PUBLIC_KEY_B64)"
+        # Origine autorisée par CORS (voir docker-compose.prod.yml) : PUBLIC_URL sans « / » final, points échappés pour l'expression régulière
+        printf "CORS_ORIGIN_RE='%s'\n" "$(sed -n 's/^PUBLIC_URL=//p' .env.incoming | tail -n 1 | sed 's:/*$::; s/\./\\./g')"
     } > .env.new
     mv .env.new .env
     rm -f .env.incoming

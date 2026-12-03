@@ -76,7 +76,7 @@ final class GestionCatalogueTest extends TestCase
         $jeux->expects(self::once())->method('creer')->with(self::isInstanceOf(SaisieJeu::class), 'aube-ecarlate-2')->willReturn(self::jeu('aube-ecarlate-2'));
         $this->fichePresente('aube-ecarlate-2');
 
-        $jeu = (new GestionJeux($jeux, $this->cache, $this->journal))->creer(self::saisie(), self::ACTEUR, self::IP);
+        $jeu = (new GestionJeux($jeux, $this->cache, $this->journal, new StockageJaquettesEnMemoire()))->creer(self::saisie(), self::ACTEUR, self::IP);
 
         self::assertSame('aube-ecarlate-2', $jeu->slug);
         self::assertSame([['action' => JournalAudit::CATALOGUE_CREATION, 'ressource' => 'jeu', 'ressourceId' => self::ID, 'utilisateurId' => self::ACTEUR, 'ip' => self::IP]], $this->journal->entrees);
@@ -90,7 +90,7 @@ final class GestionCatalogueTest extends TestCase
         $jeux->expects(self::never())->method('slugLibre');
         $jeux->expects(self::once())->method('creer')->with(self::anything(), 'mon-slug')->willReturn(self::jeu('mon-slug'));
 
-        (new GestionJeux($jeux, $this->cache, $this->journal))->creer(self::saisie('mon-slug'), self::ACTEUR, self::IP);
+        (new GestionJeux($jeux, $this->cache, $this->journal, new StockageJaquettesEnMemoire()))->creer(self::saisie('mon-slug'), self::ACTEUR, self::IP);
     }
 
     public function testModificationInvalideLAncienEtLeNouveauSlug(): void
@@ -100,7 +100,7 @@ final class GestionCatalogueTest extends TestCase
         $this->fichePresente('ancien-slug');
         $this->fichePresente('nouveau-slug');
 
-        (new GestionJeux($jeux, $this->cache, $this->journal))->modifier(self::ID, self::saisie('nouveau-slug'), self::ACTEUR, null);
+        (new GestionJeux($jeux, $this->cache, $this->journal, new StockageJaquettesEnMemoire()))->modifier(self::ID, self::saisie('nouveau-slug'), self::ACTEUR, null);
 
         self::assertArrayNotHasKey('jeu:ancien-slug:fr', $this->cache->entrees, 'l\'ancienne URL ne reste pas en cache');
         self::assertArrayNotHasKey('jeu:nouveau-slug:fr', $this->cache->entrees);
@@ -114,11 +114,43 @@ final class GestionCatalogueTest extends TestCase
         $jeux->expects(self::once())->method('desactiver')->willReturn('aube-ecarlate');
         $this->fichePresente('aube-ecarlate');
 
-        (new GestionJeux($jeux, $this->cache, $this->journal))->desactiver(strtoupper(self::ID), self::ACTEUR, self::IP);
+        (new GestionJeux($jeux, $this->cache, $this->journal, new StockageJaquettesEnMemoire()))->desactiver(strtoupper(self::ID), self::ACTEUR, self::IP);
 
         self::assertArrayNotHasKey('jeu:aube-ecarlate:fr', $this->cache->entrees);
         self::assertSame(JournalAudit::CATALOGUE_SUPPRESSION, $this->journal->entrees[0]['action']);
         self::assertSame(self::ID, $this->journal->entrees[0]['ressourceId'], 'identifiant normalisé en minuscules');
+    }
+
+    public function testSuppressionDefinitiveTraceInvalideEtEffaceLaJaquette(): void
+    {
+        $jeux = $this->createMock(JeuxAdmin::class);
+        $jeux->expects(self::once())->method('supprimer')->willReturn(['slug' => 'aube-ecarlate', 'jaquette' => 'jaquettes/abc.webp']);
+        $this->fichePresente('aube-ecarlate');
+        $stockage = new StockageJaquettesEnMemoire();
+
+        (new GestionJeux($jeux, $this->cache, $this->journal, $stockage))->supprimer(strtoupper(self::ID), self::ACTEUR, self::IP);
+
+        self::assertArrayNotHasKey('jeu:aube-ecarlate:fr', $this->cache->entrees);
+        self::assertSame(JournalAudit::CATALOGUE_SUPPRESSION, $this->journal->entrees[0]['action']);
+        self::assertSame(self::ID, $this->journal->entrees[0]['ressourceId']);
+        self::assertSame(['jaquettes/abc.webp'], $stockage->suppressions);
+    }
+
+    public function testSuppressionDefinitiveRefuseeNeTraceNiNEffaceRien(): void
+    {
+        $jeux = $this->createStub(JeuxAdmin::class);
+        $jeux->method('supprimer')->willThrowException(CatalogueException::utilisee());
+        $stockage = new StockageJaquettesEnMemoire();
+
+        try {
+            (new GestionJeux($jeux, $this->cache, $this->journal, $stockage))->supprimer(self::ID, self::ACTEUR, self::IP);
+            self::fail('Une suppression refusée doit lever une exception.');
+        } catch (CatalogueException $e) {
+            self::assertSame(409, $e->codeHttp());
+        }
+
+        self::assertSame([], $this->journal->entrees);
+        self::assertSame([], $stockage->suppressions);
     }
 
     public function testUneEcritureEnEchecNeTraceNiNInvalide(): void
@@ -128,7 +160,7 @@ final class GestionCatalogueTest extends TestCase
         $this->fichePresente('aube-ecarlate');
 
         try {
-            (new GestionJeux($jeux, $this->cache, $this->journal))->modifier(self::ID, self::saisie('pris'), self::ACTEUR, self::IP);
+            (new GestionJeux($jeux, $this->cache, $this->journal, new StockageJaquettesEnMemoire()))->modifier(self::ID, self::saisie('pris'), self::ACTEUR, self::IP);
             self::fail('Un 409 était attendu.');
         } catch (CatalogueException $e) {
             self::assertSame(409, $e->codeHttp());

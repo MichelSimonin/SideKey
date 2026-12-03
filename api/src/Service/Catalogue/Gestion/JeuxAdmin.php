@@ -47,6 +47,17 @@ interface JeuxAdmin
     public function desactiver(string $id): string;
 
     /**
+     * Suppression définitive d'un jeu créé par erreur : le jeu, ses deux traductions et ses genres disparaissent dans la même
+     * transaction. Refusée tant qu'une offre ou un avis s'y rattache (clés étrangères RESTRICT) : une offre porte des clés et
+     * l'historique des commandes (RG-04, RG-05), qui ne disparaissent jamais.
+     *
+     * @return array{slug: string, jaquette: ?string} slug du jeu et chemin de sa jaquette (le fichier est supprimé par l'appelant)
+     *
+     * @throws CatalogueException introuvable (404) ; utilisée (409) si une offre ou un avis s'y rattache
+     */
+    public function supprimer(string $id): array;
+
+    /**
      * Enregistre le chemin de la jaquette (null : aucune) et renvoie l'ancien chemin.
      *
      * @return array{slug: string, ancien: ?string}

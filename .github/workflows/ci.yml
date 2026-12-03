@@ -220,8 +220,11 @@ jobs:
             cat "$RUNNER_TEMP/secrets.env"
             printf '%s\n' SITE_ADDRESS=ci.example PUBLIC_URL=https://ci.example IMAGE_PREFIX=ci IMAGE_TAG=ci \
               POSTGRES_DB=sidekey POSTGRES_USER=sidekey_admin JWT_SECRET_KEY=x JWT_PUBLIC_KEY=x
+            printf '%s\n' "CORS_ORIGIN_RE='https://ci\\.example'"
           } > infra/.env
           docker compose -f infra/docker-compose.prod.yml config --quiet
+          # L'API doit autoriser l'origine publique (sinon /api/token/refresh répond 403 et chaque rechargement déconnecte)
+          docker compose -f infra/docker-compose.prod.yml config | grep -F 'CORS_ALLOW_ORIGIN: ^https://ci\.example$'
           docker run --rm -e SITE_ADDRESS=ci.example -e TLS_MODE=public -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro"             caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile
           docker run --rm -e SITE_ADDRESS=ci.example -e TLS_MODE=internal -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro"             caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile
           rm -f infra/.env
