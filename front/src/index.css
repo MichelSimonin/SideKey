@@ -1634,6 +1634,7 @@ main {
   align-content: end;
   gap: 0.3rem;
   height: 100%;
+  min-width: 0;
   font-size: 0.75rem;
 }
 
@@ -1797,6 +1798,17 @@ main {
 
   .hero-search {
     flex-direction: column;
+  }
+
+  /* Sept jours de ventes dans 320 px : écart et libellés réduits, et jamais de défilement horizontal de la page (WCAG 1.4.10). Le
+     graphique est décoratif (aria-hidden) : le tableau qui le double porte les valeurs. */
+  .bars {
+    gap: 0.3rem;
+  }
+
+  .bars li {
+    overflow: hidden;
+    font-size: 0.65rem;
   }
 }
 
