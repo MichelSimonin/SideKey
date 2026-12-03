@@ -110,6 +110,30 @@ Le niveau anti-fraude a été **choisi par comparaison** de trois niveaux (Soupl
 
 Source : CDC §5 et §6.
 
+**Couverture du cahier des charges.** Chaque exigence du CDC est reliée à ce qui la réalise et à ce qui la prouve ; le tableau sert aussi de contrôle de périmètre.
+
+| Exigence du CDC | Réalisée par | Écrans | État |
+|---|---|---|---|
+| Catalogue US-01 à US-05 | F-01 | E01, E02, E03 | ✅ |
+| Panier US-10, US-11, US-13 | F-05 | E04 | ✅ |
+| Panier US-12 (fusion du panier visiteur) | P-10 | E04 | 🟡 partiel |
+| Compte US-21, US-24, US-25 | F-03, P-05 | E05, E10 | ✅ |
+| Compte US-20 (inscription) | F-03 | E05 | 🟡 sans e-mail de vérification (aucun envoi d'e-mail en v1) |
+| A2F US-22 | F-04, P-06 | E05, E10 | ✅ |
+| Mot de passe oublié US-23 | P-04 | — | ⏳ |
+| Commande et paiement US-30 à US-32, US-34 à US-36 | F-06, F-07, F-08 | E06 à E09 | ✅ |
+| Confirmation US-33 | F-07 | E08 | 🟡 page faite, e-mail non envoyé |
+| Avis US-40 à US-42 | P-01 | E03, E15 | ✅ |
+| Back-office US-50 à US-52, US-54 à US-58 | F-08, F-09, F-10, P-11, P-12 | E11 à E16 | ✅ (import synchrone, 1 000 lignes) |
+| Alerte de stock bas US-53 | P-09 | E11 | 🟡 liste au tableau de bord, sans alerte |
+| Règles de gestion RG (CDC §6) | Services, Voters, PL/pgSQL | — | ✅ testées (§9.2) |
+| Écrans E01 à E16 (CDC §7) | C-02 | tous | ✅ (annexe D) |
+| ENF-04 navigateurs, ENF-05 langues, ENF-06 portabilité, ENF-07 couverture, ENF-09 sécurité, ENF-12 traçabilité | P-03, CI, T-03, P-02 | — | ✅ vérifiées en CI |
+| ENF-03 concurrence | F-06 | — | 🟡 prouvée à 8 processus ; k6 à 50 en recette (T-04) |
+| ENF-08 qualité (Sonar), ENF-10 (Lighthouse), ENF-11 éco-conception (EcoIndex) | P-07, P-08 | — | 🟡 PHPStan, oxlint et axe en place ; mesures Sonar, Lighthouse et EcoIndex à faire |
+| ENF-01, ENF-02, ENF-13 (performance, délai de livraison) | T-04 | — | ⏳ recette |
+| ENF-14 restauration | T-01 | — | 🟡 restauration testée en CI ; exercice RPO / RTO en L-02 |
+
 ---
 
 ## 4. Gestion de projet
@@ -129,7 +153,7 @@ Source : CDC §5 et §6.
 | Code et revues | GitHub, PR obligatoires | Relecture croisée systématique |
 | CI/CD | GitHub Actions | Bloque la fusion si un contrôle échoue |
 | Modélisation | PlantUML | Diagrammes en texte, versionnés et relus en PR |
-| Maquettes | Figma, puis Penpot | Figma pour les premières maquettes desktop ; Penpot (libre, sans quota) pour les maquettes interactives et les wireframes, une fois le quota de Figma atteint |
+| Maquettes | Figma, puis Penpot | Figma pour les premières maquettes desktop ; Penpot (libre, sans limite de pages) pour les maquettes interactives et les wireframes, une fois la limite du plan gratuit de Figma atteinte |
 | Environnement | Docker Compose + Makefile | Installation identique sur chaque poste (BX-21) |
 
 ### 4.3 Backlog et répartition ✅
@@ -165,44 +189,23 @@ Toutes les features prioritaires (S2) sont livrées, ainsi que cinq éléments d
 
 ### 4.5 Historique réel ✅
 
+Les PR qui ont structuré le projet (l'historique complet des 24 PR et l'avancement jour par jour sont en [annexe E](#annexe-e--historique-complet)) :
+
 | PR | Contenu | Issue |
 |---|---|---|
 | #37 | CI GitHub Actions et premiers tests unitaires | T-00 (#2) |
 | #38 | Modélisation des données, architecture, 8 ADR, analyse DICP | C-03 (#4, fermée) |
-| #39 | Inventaire des écrans, enchaînement, maquettes Figma desktop | C-02 (#3) |
-| #40 | Préparation du mobile et de l'anglais : textes FR → EN de E01 à E08, spécification mobile, grille de revue persona | C-02 (#3) |
-| #41 | Première version du dossier de projet ; décisions de cadrage reformulées en choix du binôme selon le REAC | L-03 (#34) |
-| #42 | Décisions sur les 4 points ouverts du modèle de données | C-03 (#4) |
-| #43 | Internationalisation FR / EN : react-i18next, sélecteur, `lang`, erreurs de l'API traduites selon `Accept-Language` | F-02 (#7, fermée) |
 | #44 | Schéma PostgreSQL, contraintes, comptes SGBD, jeu d'essai, sauvegarde et restauration | T-01 (#5, fermée) |
 | #45 | Fonctions et triggers PL/pgSQL défensifs, test de concurrence sur la dernière clé | T-02 (#8, fermée) |
-| #46 | Panier Redis (TTL glissant), minuteur de réservation, libération planifiée, Doctrine | F-05 (#11, fermée) |
 | #47 | Authentification JWT, jeton de rafraîchissement rotatif et RBAC | F-03 (#9, fermée) |
-| #48 | Catalogue, recherche, filtres et cache Redis | F-01 (#12, fermée) |
 | #49 | Clés de licence : import CSV, chiffrement AES-256-GCM, empreinte HMAC, révélation journalisée | F-08 (#13, fermée) |
-| #50 | A2F TOTP obligatoire pour le back-office : seconde étape de connexion, enrôlement par QR code, codes de secours ; mise à jour de sécurité de Symfony | F-04 (#10, fermée) |
 | #51 | Commande transactionnelle : réservation des clés, annulation, historique, test de concurrence sur la dernière clé | F-06 (#15, fermée) |
-| #52 | Back-office du catalogue : jeux, éditeurs, plateformes, offres à verrouillage optimiste, jaquettes WebP | F-09 (fermée) |
 | #53 | Paiement simulé (Strategy), idempotence, anti-fraude « Équilibré » (RG-14) | F-07 (fermée) |
 | #54 | CI complète : PHPStan niveau 8, Semgrep, couverture à seuil bloquant, audits | T-03 (#14, fermée) |
-| #55 | Back-office des commandes : file « à vérifier », validation ou refus avec remboursement, journal d'audit consultable ; correctif de l'enrôlement A2F | F-10 (fermée) |
-| #67 | Dossier de projet complété jusqu'à F-10 et T-03 | L-03 (#34) |
 | #68 | Intégration de la maquette : thème sobre, tunnel E04 à E08, espace client E09 et E10 (profil, A2F facultative, export et suppression du compte), back-office E11 à E16 (tableau de bord, import de clés, modération des avis, comptes et rôles, journal), avis sur la fiche jeu ; API correspondantes | C-02 (#3), P-01, P-05, P-06, P-11, P-12 |
-| #69 | Dossier ramené à 40 pages hors annexes | L-03 (#34) |
 | #70 | Tests de sécurité des nouvelles routes, en-têtes de sécurité, scan OWASP ZAP en CI sur une stack « type recette » | P-02 (#20, fermée) |
 | #71 | Tests de bout en bout Playwright (achat FR / EN, A2F, import de clés) sous Chromium, Firefox et WebKit, audit axe ; corrections relevées par ces tests | P-03 (#21, fermée) |
-
-**Avancement par jour** (dates de fusion des PR) :
-
-| Jour | Fusionné | Résultat visible |
-|---|---|---|
-| 23/11 | #37 CI, #38 modèle de données et ADR, #39 écrans et enchaînement | Socle et conception |
-| 24/11 | #40 maquettes desktop, #41 dossier v1, #42 modèle de données, #43 i18n, #44 base de données | Base PostgreSQL complète, interface bilingue |
-| 25/11 | #45 PL/pgSQL, #46 panier, #47 authentification, #48 catalogue | Catalogue, panier et connexion utilisables par l'API |
-| 26/11 | #49 clés de licence, #50 A2F, #51 commande, #52 back-office catalogue, #53 paiement | Tunnel complet par l'API : catalogue → panier → commande → paiement → clé |
-| 30/11 | #54 CI complète, #55 back-office des commandes | Qualité outillée (analyse statique, couverture) ; file « à vérifier » traitée par l'administrateur |
-| 01/12 | #67 dossier, #68 intégration de la maquette | Tunnel d'achat complet **dans le navigateur**, espace client, back-office complet, avis modérés |
-| 02/12 | #69 dossier, #70 sécurité et ZAP, #71 bout en bout | Sécurité et parcours d'achat vérifiés automatiquement sur une stack « type recette » à chaque PR |
+| #72 | Déploiement continu : images de production, déploiement en recette à chaque fusion, production sur tag, sauvegarde, retour arrière | T-04 (#6) |
 
 Les comptes rendus quotidiens prévus au CDC §16.1 sont dans [`docs/cr/`](../cr/) : objectif du jour, PR fusionnées, difficultés et décisions, suite prévue. N'ayant pas été tenus au jour le jour, ils ont été **reconstitués le 02/12** à partir des PR et des décisions consignées ici ; ils sont tenus à jour depuis.
 
@@ -232,7 +235,7 @@ Diagrammes : [cas d'utilisation global](../uml/exports/uc-global.svg), [front-of
 ![Enchaînement des écrans de SideKey](../maquettes/enchainement-ecrans.png)
 
 - **Maquettes Figma** « SideKey — Maquettes » : composants SideKey (en-tête et pied de page FR / EN, carte jeu, badge PEGI, étapes du tunnel, bandeau « paiement fictif », menu admin) construits sur les composants et tokens du Simple Design System ; **E01 à E16 en desktop FR** réalisés.
-- **Maquettes interactives et wireframes dans Penpot** : le quota de Figma étant atteint, la suite s'est faite dans Penpot, outil libre. La page « Maquettes interactives » relie les **19 écrans** (les 16 écrans du CDC, plus les sous-écrans du profil et de la sécurité) par **180 liens** et deux parcours jouables : « Parcours d'achat » (E01 → E08) et « Back-office » (connexion A2F → E11 → E16). La page « Wireframes » reprend les mêmes 19 écrans en gris, sans style, pour valider la structure avant le visuel.
+- **Maquettes interactives et wireframes dans Penpot** : la limite du plan gratuit de Figma étant atteinte, la suite s'est faite dans Penpot, outil libre. La page « Maquettes interactives » relie les **19 écrans** (les 16 écrans du CDC, plus les sous-écrans du profil et de la sécurité) par **180 liens** et deux parcours jouables : « Parcours d'achat » (E01 → E08) et « Back-office » (connexion A2F → E11 → E16). La page « Wireframes » reprend les mêmes 19 écrans en gris, sans style, pour valider la structure avant le visuel.
 - **Thème sobre** : fond clair, un seul accent bleu (#3346C8), états écrits en texte et en couleur ; chaque couleur de texte vérifiée à au moins 4,5:1 sur son fond (RGAA 3.2). Le choix d'un thème plus vif, inspiré des sites de vente de clés, a été écarté : il dégradait les contrastes et chargeait l'écran.
 - **Contrôle de périmètre** : la maquette a été relue écran par écran contre le MPD et le CDC ; elle n'ajoute **aucun champ en base ni aucune fonctionnalité** hors backlog (les écrans du pool, comme E11 ou E15, correspondent à P-12 et P-01).
 - 📝 Préparés : [spécification des écrans mobiles](../maquettes/mobile.md) (E02, E03, E04, E07), [textes FR → EN](../maquettes/traduction-en.md) du parcours E01 → E08, [grille de revue persona](../maquettes/revue-persona.md).
@@ -321,6 +324,19 @@ PostgreSQL (référence)     Redis (paniers, réservations, jetons, compteurs, c
 
 Chaque couche ne dépend que de la couche inférieure ; les règles de dépendance sont vérifiées en revue. Détail, cycle de vie d'une requête et contrat d'erreurs : [architecture en couches](../architecture/architecture-couches.md) · diagrammes [composants](../uml/exports/archi-couches.svg) et [déploiement](../uml/exports/deploiement.svg).
 
+**Rôle de chaque couche et stratégie de sécurité.** La défense est en profondeur : chaque couche a ses propres contrôles et ne fait pas confiance à la précédente.
+
+| Couche | Rôle | Ce qu'elle ne fait pas | Contrôles de sécurité |
+|---|---|---|---|
+| SPA React | Affichage, routage, i18n, accessibilité | Aucun prix calculé, aucune règle, aucun secret | Échappement JSX, jeton d'accès en mémoire seulement, aucun secret dans le bundle |
+| Proxy Nginx | TLS, routage, fichiers statiques | Aucune logique applicative | HTTPS, CSP stricte, COOP / CORP / COEP, taille des requêtes bornée, rien d'exécutable sous `/media/` |
+| Présentation | Routes, DTO, codes HTTP | Aucune règle, aucun accès direct aux données | Authentification JWT, validation des DTO, limitation de débit, erreurs sans détail technique |
+| Métier | Règles de gestion, transactions, audit | Aucune connaissance de HTTP | Voters (RBAC et propriété, anti-IDOR), A2F exigée pour le back-office, anti-fraude, journal d'audit |
+| Accès aux données | SQL, PL/pgSQL, Redis, chiffrement | Aucune décision d'autorisation | Requêtes paramétrées, compte `sk_app` à moindre privilège, chiffrement AES-GCM des clés |
+| SGBD | Persistance, intégrité | — | Contraintes, triggers défensifs, droits par rôle, sauvegardes |
+
+Les deux règles de dépendance essentielles (un contrôleur n'appelle jamais un repository ; un service ne connaît pas HTTP) sont **vérifiées par Semgrep en CI** : une PR qui les viole est bloquée.
+
 **Patrons de conception** : Repository, DTO, Service Layer, Strategy (fournisseur de paiement), Factory, Observer (événements Symfony), Command (Messenger).
 
 ### 6.3 Modélisation UML ✅
@@ -333,6 +349,8 @@ Chaque couche ne dépend que de la couche inférieure ; les règles de dépendan
 - **Contraintes clés** : empreinte HMAC unique par clé, une seule offre active par couple jeu × plateforme (index unique partiel), `CHECK (quantite BETWEEN 1 AND 10)`, colonne `version` pour le verrouillage optimiste.
 - **Comptes SGBD à moindre privilège** : `sk_owner` (migrations), `sk_app` (API, sans `DELETE` sur les clés, commandes, paiements et audit), `sk_reporting` (lecture de vues sans données personnelles), `sk_backup`.
 - **Objets PL/pgSQL défensifs** (T-02) : `fn_reserver_cles`, `fn_valider_commande` (idempotente), `fn_liberer_reservations_expirees`, `fn_annuler_commande` (F-06), `fn_refuser_commande` (F-10 : clés remises en stock, paiement `REMBOURSE`, commande `REMBOURSEE`, d'un bloc) ; triggers de transitions de statut (§6.4 du CDC), d'historique, de protection des clés vendues et d'immuabilité du journal d'audit et de l'historique. Paramètres vérifiés, `SECURITY INVOKER`, `search_path` figé, `EXECUTE` pour `sk_app` seulement, codes d'erreur `SK001` à `SK005` traduits en HTTP 409 par l'API ([modèle de données §4.4](../architecture/modele-donnees.md), extrait §8.1).
+- **Règles du relationnel** : le modèle est en **3ᵉ forme normale** : aucune valeur multivaluée (genres et rôles passent par des tables de jointure), toutes les dépendances fonctionnelles partent de la clé. Deux dénormalisations sont **assumées** : `commande.montant_total`, figé au moment de la commande (RG-11), et `cle_licence.statut`, donnée de concurrence lue et écrite sous verrou sans jointure ; des triggers et des `CHECK` empêchent les incohérences.
+- **Règles de nommage** (CDC §9.1) : `snake_case` au singulier, `id` pour la clé primaire, `<table>_id` pour une clé étrangère, préfixes `pk_`, `fk_`, `uq_`, `ck_`, `ix_`, `trg_` et `fn_`, colonnes `cree_le` et `modifie_le`. Les noms sont en français, comme le domaine métier ; les tests SQL de la CI échouent si une contrainte attendue manque.
 - **Jeu d'essai** (T-01) : 40 jeux FR / EN, 60 offres, 500 clés dans tous les états, 20 utilisateurs de tous rôles, commandes dans chaque statut ; sauvegarde `pg_dump -Fc` et restauration `pg_restore --clean`.
 
 - **Preuves automatisées** (job CI « database ») : migrations sur base vide, tests SQL des contraintes, des droits, des fonctions et des triggers (cas d'erreur et cas nominaux), sauvegarde puis restauration comparée table par table, scénario de concurrence à deux sessions, annulation complète des migrations.
@@ -868,6 +886,23 @@ Fonctionnalité retenue pour la soutenance : **achat concurrent de la dernière 
 | Paiement après expiration | Paiement après l'échéance (et à moins de 30 s de celle-ci) | Refus, aucun paiement ouvert, aucune clé vendue | 409 dans les deux cas, aucun paiement enregistré ; `fn_valider_commande` refuse aussi (`SK005`) | `PaiementControllerTest`, `10_fonctions_test.sql` |
 | Seconde décision sur une commande déjà traitée | Validation, puis refus et nouvelle validation de la même commande | La 1re tient, les suivantes refusées sans effet | 200, puis 409 `commande_non_a_verifier` (FR et EN) ; commande `PAYEE`, une seule trace de décision. Le cas simultané est couvert par le verrou `FOR UPDATE` sous lequel le statut est contrôlé | `CommandesAdminControllerTest` |
 
+### 9.4 Démarche de résolution de problème ✅
+
+Face à un dysfonctionnement, la démarche suivie est toujours la même : **reproduire**, **isoler la cause** par des hypothèses testées une à une, **corriger la cause** plutôt que le symptôme, puis **ajouter un test** qui empêche le retour du défaut.
+
+Exemple (P-03, 02/12/2026) : en CI, les tests de bout en bout échouent sous Firefox avec « Page crashed », alors qu'ils passent sous Chromium.
+
+| Étape | Action | Résultat |
+|---|---|---|
+| Reproduire | Lancer l'image Playwright Linux de la CI sur le poste, branchée sur le réseau de Nginx | Plantage reproduit à l'identique |
+| Hypothèse 1 | Adresse `localhost` au lieu de `127.0.0.1` | Écartée : même plantage |
+| Hypothèse 2 | Autoremplissage des champs de carte (`cc-number`) désactivé | Écartée |
+| Hypothèse 3 | Isolation COOP / COEP désactivée dans Firefox | Écartée |
+| Hypothèse 4 | Audit axe désactivé | **Confirmée** : le parcours passe |
+| Corriger | L'audit axe, qui porte sur le DOM, reste joué sous Chromium et WebKit ; le parcours reste vérifié sous Firefox | 7 / 7 en CI |
+
+Le même raisonnement a montré que l'échec WebKit venait d'un cookie `Secure` refusé en HTTP, et non du code du panier : la correction a porté sur la stack (HTTPS), pas sur l'application. Chaque correction est consignée dans les comptes rendus (`docs/cr/`) et, quand elle touche la sécurité, dans la veille (§10).
+
 ---
 
 ## 10. Veille sur les vulnérabilités 🟡
@@ -896,6 +931,8 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 | 26/11/2026 | Observation sur le projet (conception de F-07) | Un compteur Redis à TTL de 24 h n'est pas une fenêtre **glissante** : il repart de zéro à heure fixe | Un client pourrait acheter 10 clés avant et 10 après le changement de fenêtre (RG-14) | Ensemble trié horodaté, comptage des 86 400 dernières secondes, test avec des horloges simulées et un vrai Redis |
 | 02/12/2026 | Observation sur le projet (scan ZAP, P-02) | En production, le journal d'audit dérive sa clé de `kernel.secret` ; avec un `APP_SECRET` vide, la dérivation échoue et l'API répond 500 | Un secret absent ne se voit qu'en configuration de production, jamais en développement ni en test | Secrets injectés par la stack de recette, à reporter dans les environnements de T-04 ; ZAP bloquant en CI |
 | 02/12/2026 | Observation sur le projet (tests Playwright, P-03) | WebKit refuse un cookie `Secure` reçu en HTTP, même en local, quand Chromium et Firefox l'acceptent sur `localhost` | Le panier (cookie `Secure`) restait vide sous WebKit : un test limité à Chromium ne l'aurait pas vu | Stack de recette servie en HTTPS ; le drapeau `Secure` reste obligatoire |
+| 13/02/2025 | PostgreSQL, [CVE-2025-1094](https://www.postgresql.org/support/security/CVE-2025-1094/) (CVSS 8,1), consulté le 03/12/2026 | Les fonctions d'échappement de `libpq` (`PQescapeLiteral`, `PQescapeStringConn`…) neutralisent mal les guillemets dans un texte en encodage invalide : injection SQL si le résultat alimente `psql` ; versions antérieures à 17.3, correctif complété en 17.4 | SideKey n'échappe jamais de valeurs à la main (aucun `quote()`) : toutes les requêtes sont **paramétrées** ; `psql` ne lit que les scripts SQL du dépôt. Image installée : **PostgreSQL 17.12** | Aucune ; règle Semgrep contre la concaténation SQL, image PostgreSQL suivie par Dependabot |
+| 03/10/2025 | Redis, [CVE-2025-49844 « RediShell »](https://redis.io/blog/security-advisory-cve-2025-49844/) (CVSS 10), consulté le 03/12/2026 | Un utilisateur **authentifié** peut, par un script Lua forgé, provoquer un *use-after-free* et exécuter du code sur le serveur ; versions jusqu'à 8.2.1 | SideKey **utilise des scripts Lua** (limitation de débit, compteurs anti-fraude, jetons de rafraîchissement) : la fonction est donc active. Image installée : **Redis 8.10.3**, corrigée | Redis protégé par mot de passe, joignable seulement depuis le réseau Docker (port lié à `127.0.0.1`) ; en recette, ACL interdisant `EVAL` aux autres comptes si un compte de lecture est ajouté |
 | 30/11/2026 | Observation sur le projet (recette manuelle de F-10) | En développement, React StrictMode exécute deux fois chaque effet ; un effet qui appelle une route **non idempotente** (ici le démarrage de l'enrôlement A2F, qui tire un nouveau secret) l'appelle donc deux fois | Le QR code affiché ne correspondait plus au secret enregistré : **tous les codes A2F étaient refusés** à l'enrôlement, sans erreur visible. Les tests unitaires, qui ne montaient pas le composant sous StrictMode, ne le voyaient pas | Requête mémorisée par jeton dans le composant (annexe A.10 s) ; test sous `<StrictMode>` ; principe retenu : un effet qui écrit côté serveur doit être idempotent ou dédoublonné |
 
 ---
@@ -963,7 +1000,7 @@ Conception complète (besoins, maquettes Figma et Penpot, 10 ADR, 17 diagrammes,
 - **Back-office des commandes (F-10)** : la migration `Version20261130090000` (statut de paiement `REMBOURSE`, fonction `fn_refuser_commande`) est jouée par le déploiement. Le refus ne rembourse rien de réel (prestataire simulé). L'écran du journal d'audit existe depuis #68 (P-11).
 - **Déploiement (T-04)** : la recette ne contient que le jeu d'essai, avec un mot de passe propre à l'environnement (secret `DEMO_PASSWORD`) ; ses comptes ADMIN et GESTIONNAIRE enrôlent leur A2F à la première connexion. Les sauvegardes restent sur le disque de la machine. Les cinq premières migrations ne se jouaient pas sur une base vide avant T-04 (§6.9) ; l'ordre des migrations et des fichiers SQL est désormais comparé en CI. La production n'est pas ouverte : hébergeur UE à choisir (ADR à venir).
 - **Outillage** : `make coverage` appelle `php` sur le poste pour contrôler le seuil, alors que PHP n'est installé que dans le conteneur ; le script se lance à la main dans le conteneur en attendant une correction du Makefile.
-- **Maquettes** : le plan Starter de Figma limite le fichier à 3 pages et l'outil d'automatisation à un quota mensuel, atteint ; les maquettes interactives et les wireframes ont donc été faits dans **Penpot**. Les deux outils coexistent : Figma pour les premières maquettes desktop, Penpot pour la version de référence.
+- **Maquettes** : le plan Starter de Figma limite le fichier à 3 pages ; les maquettes interactives et les wireframes ont donc été faits dans **Penpot**. Les deux outils coexistent : Figma pour les premières maquettes desktop, Penpot pour la version de référence.
 - **Avis (P-01)** : le jeu d'essai contient 25 avis (15 publiés, 6 en attente, 4 refusés) pour la démonstration de E15. La langue d'un avis est celle du compte de l'auteur ; la détection automatique prévue au §6.5 n'est pas faite.
 - **Captures du dossier** : elles sont produites par `scripts/captures.sh` (Playwright sur la stack « type recette », jeu d'essai frais) et se refont en une commande après une évolution de l'interface. Le script retire l'A2F factice de l'administrateur pour qu'il s'enrôle. Ce travail a révélé deux défauts corrigés : le graphique du tableau de bord était vide (hauteur des barres non calculée) et l'anglais disait « 1 reviews ».
 - **Tests de bout en bout** : l'audit axe est joué sous Chromium et WebKit seulement, son injection faisant planter la page Firefox dans le pilote Playwright sous Linux ; le parcours reste vérifié sous Firefox. Les comptes clients sont choisis sans commande en attente dans le jeu d'essai (client09 en a une).
@@ -1655,3 +1692,47 @@ Captures prises le 02/12/2026 dans l'application en fonctionnement (stack « typ
 
 ![E16 : journal d'audit](captures/E16-journal-audit.png)
 
+### Annexe E — Historique complet
+
+**Toutes les PR fusionnées** (hors mises à jour Dependabot) :
+
+| PR | Contenu | Issue |
+|---|---|---|
+| #37 | CI GitHub Actions et premiers tests unitaires | T-00 (#2) |
+| #38 | Modélisation des données, architecture, 8 ADR, analyse DICP | C-03 (#4, fermée) |
+| #39 | Inventaire des écrans, enchaînement, maquettes Figma desktop | C-02 (#3) |
+| #40 | Préparation du mobile et de l'anglais : textes FR → EN de E01 à E08, spécification mobile, grille de revue persona | C-02 (#3) |
+| #41 | Première version du dossier de projet ; décisions de cadrage reformulées en choix du binôme selon le REAC | L-03 (#34) |
+| #42 | Décisions sur les 4 points ouverts du modèle de données | C-03 (#4) |
+| #43 | Internationalisation FR / EN : react-i18next, sélecteur, `lang`, erreurs de l'API traduites selon `Accept-Language` | F-02 (#7, fermée) |
+| #44 | Schéma PostgreSQL, contraintes, comptes SGBD, jeu d'essai, sauvegarde et restauration | T-01 (#5, fermée) |
+| #45 | Fonctions et triggers PL/pgSQL défensifs, test de concurrence sur la dernière clé | T-02 (#8, fermée) |
+| #46 | Panier Redis (TTL glissant), minuteur de réservation, libération planifiée, Doctrine | F-05 (#11, fermée) |
+| #47 | Authentification JWT, jeton de rafraîchissement rotatif et RBAC | F-03 (#9, fermée) |
+| #48 | Catalogue, recherche, filtres et cache Redis | F-01 (#12, fermée) |
+| #49 | Clés de licence : import CSV, chiffrement AES-256-GCM, empreinte HMAC, révélation journalisée | F-08 (#13, fermée) |
+| #50 | A2F TOTP obligatoire pour le back-office : seconde étape de connexion, enrôlement par QR code, codes de secours ; mise à jour de sécurité de Symfony | F-04 (#10, fermée) |
+| #51 | Commande transactionnelle : réservation des clés, annulation, historique, test de concurrence sur la dernière clé | F-06 (#15, fermée) |
+| #52 | Back-office du catalogue : jeux, éditeurs, plateformes, offres à verrouillage optimiste, jaquettes WebP | F-09 (fermée) |
+| #53 | Paiement simulé (Strategy), idempotence, anti-fraude « Équilibré » (RG-14) | F-07 (fermée) |
+| #54 | CI complète : PHPStan niveau 8, Semgrep, couverture à seuil bloquant, audits | T-03 (#14, fermée) |
+| #55 | Back-office des commandes : file « à vérifier », validation ou refus avec remboursement, journal d'audit consultable ; correctif de l'enrôlement A2F | F-10 (fermée) |
+| #67 | Dossier de projet complété jusqu'à F-10 et T-03 | L-03 (#34) |
+| #68 | Intégration de la maquette : thème sobre, tunnel E04 à E08, espace client E09 et E10 (profil, A2F facultative, export et suppression du compte), back-office E11 à E16 (tableau de bord, import de clés, modération des avis, comptes et rôles, journal), avis sur la fiche jeu ; API correspondantes | C-02 (#3), P-01, P-05, P-06, P-11, P-12 |
+| #69 | Dossier ramené à 40 pages hors annexes | L-03 (#34) |
+| #70 | Tests de sécurité des nouvelles routes, en-têtes de sécurité, scan OWASP ZAP en CI sur une stack « type recette » | P-02 (#20, fermée) |
+| #71 | Tests de bout en bout Playwright (achat FR / EN, A2F, import de clés) sous Chromium, Firefox et WebKit, audit axe ; corrections relevées par ces tests | P-03 (#21, fermée) |
+| #72 | Déploiement continu : images de production, déploiement en recette à chaque fusion, production sur tag, sauvegarde, retour arrière | T-04 (#6) |
+
+**Avancement par jour** (dates de fusion des PR) :
+
+| Jour | Fusionné | Résultat visible |
+|---|---|---|
+| 23/11 | #37 CI, #38 modèle de données et ADR, #39 écrans et enchaînement | Socle et conception |
+| 24/11 | #40 maquettes desktop, #41 dossier v1, #42 modèle de données, #43 i18n, #44 base de données | Base PostgreSQL complète, interface bilingue |
+| 25/11 | #45 PL/pgSQL, #46 panier, #47 authentification, #48 catalogue | Catalogue, panier et connexion utilisables par l'API |
+| 26/11 | #49 clés de licence, #50 A2F, #51 commande, #52 back-office catalogue, #53 paiement | Tunnel complet par l'API : catalogue → panier → commande → paiement → clé |
+| 30/11 | #54 CI complète, #55 back-office des commandes | Qualité outillée (analyse statique, couverture) ; file « à vérifier » traitée par l'administrateur |
+| 01/12 | #67 dossier, #68 intégration de la maquette | Tunnel d'achat complet **dans le navigateur**, espace client, back-office complet, avis modérés |
+| 02/12 | #69 dossier, #70 sécurité et ZAP, #71 bout en bout | Sécurité et parcours d'achat vérifiés automatiquement sur une stack « type recette » à chaque PR |
+| 03/12 | #72 déploiement continu | Images de production, recette déployée à chaque fusion, production sur tag avec retour arrière |
