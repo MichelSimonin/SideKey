@@ -9,8 +9,8 @@ use App\Service\Catalogue\CatalogueCache;
 
 /**
  * Gestion des jeux (US-50, F-09) : création, modification (titre, slug, date, PEGI, éditeur, descriptions FR et EN, genres),
- * désactivation. « Suppression logique » : un jeu désactivé sort du catalogue mais ses offres, ses clés et l'historique des
- * commandes restent (RG-04, RG-05).
+ * désactivation et suppression définitive. « Suppression logique » : un jeu désactivé sort du catalogue mais ses offres, ses clés
+ * et l'historique des commandes restent (RG-04, RG-05) ; la suppression définitive n'est possible que sans offre ni avis.
  *
  * Après chaque écriture : trace dans le journal d'audit (sans donnée sensible) et invalidation du cache du catalogue, la fiche
  * du jeu (ancien et nouveau slug) et toutes les listes (CDC §9.8). C'est l'appelant promis par CatalogueCache depuis F-01.
@@ -21,6 +21,7 @@ final class GestionJeux
         private readonly JeuxAdmin $jeux,
         private readonly CatalogueCache $cache,
         private readonly JournalAudit $audit,
+        private readonly StockageJaquettes $stockage,
     ) {
     }
 
@@ -67,6 +68,18 @@ final class GestionJeux
         $slug = $this->jeux->desactiver($id);
 
         $this->audit->tracer(JournalAudit::CATALOGUE_SUPPRESSION, 'jeu', Identifiant::exiger($id), $acteurId, $ip);
+        $this->invalider($slug);
+    }
+
+    /** Suppression définitive (jeu créé par erreur, sans offre ni avis) : la jaquette est effacée après la suppression réussie. */
+    public function supprimer(string $id, string $acteurId, ?string $ip): void
+    {
+        ['slug' => $slug, 'jaquette' => $jaquette] = $this->jeux->supprimer($id);
+
+        $this->audit->tracer(JournalAudit::CATALOGUE_SUPPRESSION, 'jeu', Identifiant::exiger($id), $acteurId, $ip);
+        if (null !== $jaquette) {
+            $this->stockage->supprimer($jaquette);
+        }
         $this->invalider($slug);
     }
 

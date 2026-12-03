@@ -164,6 +164,26 @@ final class JeuxAdminRepository implements JeuxAdmin
         return false === $slug ? throw CatalogueException::introuvable() : (string) $slug;
     }
 
+    public function supprimer(string $id): array
+    {
+        $id = Identifiant::exiger($id);
+        try {
+            return $this->connexion->transactional(static function (Connection $c) use ($id): array {
+                $ligne = $c->fetchAssociative('SELECT slug, jaquette FROM jeu WHERE id = :id::uuid FOR UPDATE', ['id' => $id]);
+                if (false === $ligne) {
+                    throw CatalogueException::introuvable();
+                }
+                $c->executeStatement('DELETE FROM jeu_genre WHERE jeu_id = :id::uuid', ['id' => $id]);
+                $c->executeStatement('DELETE FROM jeu_traduction WHERE jeu_id = :id::uuid', ['id' => $id]);
+                $c->executeStatement('DELETE FROM jeu WHERE id = :id::uuid', ['id' => $id]);   // RESTRICT : une offre ou un avis bloque
+
+                return ['slug' => (string) $ligne['slug'], 'jaquette' => null === $ligne['jaquette'] ? null : (string) $ligne['jaquette']];
+            });
+        } catch (ForeignKeyConstraintViolationException) {
+            throw CatalogueException::utilisee();   // la transaction est annulée : traductions et genres sont conservés
+        }
+    }
+
     public function definirJaquette(string $id, ?string $chemin): array
     {
         $ligne = $this->connexion->fetchAssociative(

@@ -20,8 +20,9 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Back-office : jeux (US-50, écran E12). DELETE est une suppression logique (jeu désactivé) : les offres, les clés et
- * l'historique des commandes sont conservés.
+ * Back-office : jeux (US-50, écran E12). DELETE /jeux/{id} est une suppression logique (jeu désactivé) : les offres, les clés et
+ * l'historique des commandes sont conservés. DELETE /jeux/{id}/definitif efface un jeu créé par erreur ; il est refusé (409)
+ * tant qu'une offre ou un avis s'y rattache.
  */
 #[Route('/api/admin', name: 'api_admin_jeux_')]
 #[IsGranted(Permission::GererCatalogue->value)]
@@ -71,6 +72,14 @@ final class JeuxAdminController
     public function desactiver(Request $requete, string $id, #[CurrentUser] Utilisateur $utilisateur): Response
     {
         $this->jeux->desactiver($id, $utilisateur->compte->id, $requete->getClientIp());
+
+        return ReponseAdmin::vide();
+    }
+
+    #[Route('/jeux/{id}/definitif', name: 'supprimer', requirements: ['id' => self::UUID], methods: ['DELETE'])]
+    public function supprimer(Request $requete, string $id, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        $this->jeux->supprimer($id, $utilisateur->compte->id, $requete->getClientIp());
 
         return ReponseAdmin::vide();
     }

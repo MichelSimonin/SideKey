@@ -278,6 +278,10 @@
       "deactivateFor": "Deactivate {{title}}",
       "deactivateConfirm": "Deactivate “{{title}}”? The game leaves the catalogue; its offers, keys and order history are kept.",
       "deactivated": "“{{title}}” has been deactivated.",
+      "delete": "Delete",
+      "deleteFor": "Delete {{title}}",
+      "deleteConfirm": "Permanently delete “{{title}}”? This cannot be undone. It is only possible for a game with no offers or reviews; otherwise, deactivate it.",
+      "deleted": "“{{title}}” has been deleted.",
       "searchForm": "Search in games"
     },
     "editor": {

@@ -142,6 +142,54 @@ final class CatalogueAdminApiTest extends CatalogueAdminWebTestCase
         self::assertFalse($apres['corps']['actif']);
     }
 
+    public function testUnJeuSansOffreNiAvisSeSupprimeDefinitivement(): void
+    {
+        $genres = array_map('strval', $this->connexion->fetchFirstColumn('SELECT slug FROM genre ORDER BY slug LIMIT 2'));
+        $jeu = $this->api('POST', '/api/admin/jeux', $this->corpsJeu($this->creerEditeur(), ['genres' => $genres]))['corps'];
+        $this->client->request('GET', '/api/jeux/zz-test-jeu', server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);   // met la fiche en cache
+
+        self::assertSame(204, $this->api('DELETE', '/api/admin/jeux/'.$jeu['id'].'/definitif')['statut']);
+
+        self::assertSame(404, $this->api('GET', '/api/admin/jeux/'.$jeu['id'])['statut'], 'le jeu a disparu du back-office');
+        self::assertSame(0, (int) $this->connexion->fetchOne('SELECT count(*) FROM jeu_traduction WHERE jeu_id = :id::uuid', ['id' => $jeu['id']]));
+        self::assertSame(0, (int) $this->connexion->fetchOne('SELECT count(*) FROM jeu_genre WHERE jeu_id = :id::uuid', ['id' => $jeu['id']]));
+        self::assertSame(0, $this->redis->exists('cache:jeu:zz-test-jeu:fr'), 'fiche retirée du cache');
+        self::assertSame(404, $this->api('DELETE', '/api/admin/jeux/'.$jeu['id'].'/definitif')['statut'], 'déjà supprimé : introuvable');
+        self::assertSame(
+            1,
+            (int) $this->connexion->fetchOne("SELECT count(*) FROM journal_audit WHERE action = 'CATALOGUE_SUPPRESSION' AND ressource_id = :id::uuid", ['id' => $jeu['id']]),
+            'la suppression est tracée',
+        );
+    }
+
+    public function testUnJeuAvecOffreNeSeSupprimePasEtResteIntact(): void
+    {
+        $genres = array_map('strval', $this->connexion->fetchFirstColumn('SELECT slug FROM genre ORDER BY slug LIMIT 1'));
+        $jeu = $this->api('POST', '/api/admin/jeux', $this->corpsJeu($this->creerEditeur(), ['genres' => $genres]))['corps'];
+        $plateforme = (string) $this->connexion->fetchOne('SELECT id FROM plateforme ORDER BY code LIMIT 1');
+        self::assertSame(201, $this->api('POST', '/api/admin/jeux/'.$jeu['id'].'/offres', ['plateformeId' => $plateforme, 'prix' => '9.99', 'seuilAlerte' => 2])['statut']);
+
+        $refus = $this->api('DELETE', '/api/admin/jeux/'.$jeu['id'].'/definitif');
+
+        self::assertSame(409, $refus['statut']);
+        self::assertStringNotContainsString('SQLSTATE', (string) $this->client->getResponse()->getContent());
+        $intact = $this->api('GET', '/api/admin/jeux/'.$jeu['id']);
+        self::assertSame(200, $intact['statut']);
+        self::assertSame($genres, $intact['corps']['genres'], 'transaction annulée : genres conservés');
+        self::assertSame(self::DESCRIPTION, $intact['corps']['descriptions']['fr'], 'transaction annulée : traductions conservées');
+    }
+
+    public function testUneSuppressionDefinitiveEffaceLaJaquette(): void
+    {
+        $jeu = $this->creerJeu();
+        self::assertSame(200, $this->televerser($jeu['id'], FabriqueWebp::creer(300, 400))['statut']);
+        self::assertCount(1, $this->fichiersDeJaquettes());
+
+        self::assertSame(204, $this->api('DELETE', '/api/admin/jeux/'.$jeu['id'].'/definitif')['statut']);
+
+        self::assertSame([], $this->fichiersDeJaquettes(), 'aucun fichier orphelin');
+    }
+
     public function testLeSlugEstDeriveDuTitreEtNumeroteSiPris(): void
     {
         $editeur = $this->creerEditeur();

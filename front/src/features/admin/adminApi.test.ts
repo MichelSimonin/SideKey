@@ -6,6 +6,7 @@ import {
   createPlatform,
   createPublisher,
   deactivateGame,
+  deleteGame,
   deletePlatform,
   deletePublisher,
   fetchAdminGame,
@@ -90,12 +91,15 @@ describe('adminApi', () => {
     const { fetchFn, calls } = mockApi({
       'GET admin/jeux/..%2F..%2Fadmin%2Fx%3Fa%3D1': [jsonResponse({})],
       'DELETE admin/jeux/a%20b': [new Response(null, { status: 204 })],
+      'DELETE admin/jeux/a%20b/definitif': [new Response(null, { status: 204 })],
     })
 
     await fetchAdminGame('../../admin/x?a=1', { fetchFn })
     await deactivateGame('a b', { fetchFn })
+    await deleteGame('a b', { fetchFn })
 
     expect(calls[0].url).toBe('/api/admin/jeux/..%2F..%2Fadmin%2Fx%3Fa%3D1')
+    expect(calls[2].url).toBe('/api/admin/jeux/a%20b/definitif')
   })
 
   it('crée et modifie un jeu avec le corps du formulaire', async () => {
