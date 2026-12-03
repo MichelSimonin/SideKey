@@ -13,9 +13,9 @@
 
 [ADR-0005](0005-hebergement-dans-l-ue.md) fixe le principe (un VPS dans l'UE) et laisse le fournisseur ouvert (R10). Il écarte « l'hébergement sur un poste du binôme » pour une raison précise : **pas d'URL publique stable**, donc ni recette permanente, ni scan ZAP, ni démonstration.
 
-Le binôme dispose pourtant d'une machine Windows avec Docker Desktop, installée en France, joignable depuis Internet par son adresse IP publique (ports 22, 80 et 443 ouverts) et équipée de Tailscale. Aucun VPS n'est loué et aucun nom de domaine n'est acheté. Or la recette doit être en ligne maintenant : chaque feature livrée doit être « déployée en recette et montrée lors de la démo du soir » (définition de terminé), et le jury doit voir un pipeline de déploiement réel (AT3, partie DevOps).
+Le binôme dispose pourtant d'une machine Windows avec Docker Desktop, installée en France, reliée à Internet par le partage de connexion d'un téléphone (aucune adresse publique joignable de l'extérieur : pas de redirection de ports possible) et équipée de Tailscale. Aucun VPS n'est loué et aucun nom de domaine n'est acheté. Or la recette doit être en ligne maintenant : chaque feature livrée doit être « déployée en recette et montrée lors de la démo du soir » (définition de terminé), et le jury doit voir un pipeline de déploiement réel (AT3, partie DevOps).
 
-La raison qui avait fait écarter cette option se lève : un nom gratuit (DuckDNS) rattaché à l'adresse IP publique donne une URL stable, et le port 80 joignable permet à Caddy d'obtenir un certificat Let's Encrypt. Reste à vérifier que les autres critères d'ADR-0005 tiennent : données dans l'UE (la machine est en France), accès SSH, Docker.
+La raison qui avait fait écarter cette option est levée **en partie** : le réseau privé Tailscale donne à la machine un nom stable (MagicDNS, `*.ts.net`) et une adresse qui ne change pas, que le runner GitHub peut joindre le temps d'un déploiement. En contrepartie, la recette n'est pas publique : elle n'est visible que depuis le réseau privé. Reste à vérifier que les autres critères d'ADR-0005 tiennent : données dans l'UE (la machine est en France), accès SSH, Docker.
 
 Le critère qui tranche est le **délai et le coût** pour obtenir un déploiement continu réel, à condition de **ne rien accepter qui ne soit transposable à la production** : mêmes images, mêmes scripts, mêmes secrets par environnement.
 
@@ -36,7 +36,8 @@ La **recette** tourne sur la machine du binôme, située en France. Le déploiem
 - Chaque fusion sur `main`, une fois `ci-success` vert, construit les deux images (PHP-FPM, Nginx avec la SPA) puis les publie dans GHCR, **étiquetées par le SHA du commit** (`deploy-staging.yml`).
 - Un runner **hébergé par GitHub** ouvre une connexion SSH vers la machine avec une clé dédiée au déploiement, stockée dans l'environnement `staging`. L'empreinte du serveur est **épinglée** (`known_hosts` en secret) : un faux serveur est refusé. Sur la machine, un utilisateur Linux `deploy` **sans droit d'administration** (dans la distribution Ubuntu de WSL2, où Docker est joignable) exécute `infra/scripts/deploy.sh` : rôles SQL, sauvegarde, migrations, relance de la pile.
 - Un seul point d'entrée réseau : Caddy (80 et 443). Nginx, PHP, PostgreSQL et Redis ne publient aucun port.
-- Nom `*.duckdns.org` et certificat Let's Encrypt (HTTP-01). Sans nom de domaine, repli sur l'autorité interne de Caddy (`TLS_MODE=internal`), sans HSTS.
+- **Aucun port ouvert sur Internet.** Le runner rejoint le réseau privé Tailscale le temps du job (action officielle épinglée sur un SHA, client OAuth limité à l'étiquette `tag:ci`, nœud éphémère). La politique d'accès du tailnet n'autorise `tag:ci` que vers `tag:recette`, sur les ports tcp 80, 443 et 2222. La machine porte l'étiquette `tag:recette`, et le pare-feu Windows n'accepte ces ports que depuis les adresses Tailscale (100.64.0.0/10).
+- Nom MagicDNS de la machine et autorité interne de Caddy (`TLS_MODE=internal`, sans HSTS) : le navigateur affiche un avertissement tant que le certificat racine n'est pas installé. Let's Encrypt n'est pas utilisable sans port 80 public.
 - La recette ne contient que des **données fictives** (jeu d'essai). Le mot de passe public du dépôt est remplacé à chaque déploiement par un secret de l'environnement ; aucune donnée personnelle réelle n'y entre.
 - La **production** suit le même chemin (`release-production.yml`) sur un tag `vX.Y.Z`, avec l'approbation de l'autre membre, mais elle n'est **pas ouverte** tant que son hébergeur dans l'UE n'est pas choisi : un ADR distinct le consignera.
 
@@ -53,10 +54,11 @@ La **recette** tourne sur la machine du binôme, située en France. Le déploiem
 
 - **Disponibilité d'un poste personnel** : veille, mises à jour Windows, coupure de la box, adresse IP qui change. Docker Desktop doit être lancé (session ouverte). La recette peut être indisponible sans qu'aucune alerte ne le dise.
 - **Sauvegardes sur le même disque** : `backups/` ne protège pas de la perte de la machine. Une copie chiffrée vers un autre emplacement dans l'UE reste à mettre en place (L-02).
-- **Machine exposée** : SSH ouvert sur Internet. Atténué par la clé unique, l'absence de mot de passe, l'utilisateur sans droit d'administration et l'empreinte épinglée ; Tailscale permet de fermer le port 22 à Internet si le binôme le décide.
+- **Recette non publique** : elle n'est joignable que depuis le tailnet. Une démonstration devant un tiers suppose de partager l'écran ou de l'inviter sur le réseau privé ; un scan ZAP externe de la recette n'est pas possible (la CI scanne sa propre pile). Tailscale Funnel pourrait l'exposer plus tard si le binôme le décide.
+- **Machine peu exposée mais pas isolée** : SSH n'est joignable que depuis le tailnet, avec clé unique, sans mot de passe, utilisateur sans droit d'administration et empreinte épinglée ; la clé OAuth Tailscale est un secret de plus à protéger. Le trafic mobile : chaque déploiement télécharge les couches d'images modifiées par la connexion du téléphone.
 - **Adresse du client masquée** : derrière Docker Desktop, les connexions arrivent avec l'adresse du réseau interne de Docker. `trusted_proxies` est configuré, mais la limitation de débit et le journal d'audit voient alors une même adresse pour tous. Sur un hôte Linux (le futur VPS), l'adresse réelle est transmise.
-- **Environnement Windows plus fragile qu'un VPS Linux** : le SSH et les scripts vivent dans une distribution WSL2, qui doit rester démarrée, derrière une redirection de ports de Windows. Sur un serveur Linux, tout cela disparaît ; la variable `DEPLOY_SHELL` permet aussi de passer par le SSH de Windows si on le préfère.
-- **Certificat** : Let's Encrypt limite les émissions ; le volume `caddy_data` doit être conservé.
+- **Environnement Windows plus fragile qu'un VPS Linux** : le SSH et les scripts vivent dans une distribution WSL2, qui doit rester démarrée, derrière le mode réseau « mirrored » de WSL2 (sans lui, sshd n'est joignable que par le relais local). Sur un serveur Linux, tout cela disparaît ; la variable `DEPLOY_SHELL` permet aussi de passer par le SSH de Windows si on le préfère.
+- **Certificat interne** : l'autorité de Caddy est dans le volume `caddy_data`, à conserver pour ne pas changer de certificat racine à chaque déploiement.
 
 ### Actions induites
 

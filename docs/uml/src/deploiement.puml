@@ -62,8 +62,8 @@ cloud "GitHub" as github {
 }
 
 node "Machine du binôme — France (UE)\nWindows · Docker Desktop · WSL2" as host {
-  node "Recette (staging) — infra/docker-compose.prod.yml\nseul Caddy publie des ports : 80 et 443" as staging {
-    artifact "Caddy 2\nTLS Let's Encrypt · HSTS" as stcaddy
+  node "Recette (staging) — infra/docker-compose.prod.yml\nseul Caddy publie des ports : 80 et 443 (réseau Tailscale)" as staging {
+    artifact "Caddy 2\nTLS interne (autorité Caddy)" as stcaddy
     artifact "Nginx 1.28\nSPA compilée + proxy API" as stnginx
     artifact "php-fpm 8.4\nAPI Symfony (www-data)" as stphp
     artifact "worker\nmessenger:consume scheduler" as stworker
@@ -92,7 +92,7 @@ devcompose --> repo : push · pull request
 repo --> actions : push · PR
 actions --> ghcr : build + push\n(tag = SHA)
 secrets -.-> actions : secrets par environnement
-actions --> ssh : SSH (clé de déploiement,\nempreinte du serveur épinglée)\nsh deploy.sh <sha>
+actions --> ssh : SSH via Tailscale (clé de déploiement,\nempreinte du serveur épinglée)\nsh deploy.sh <sha>
 ssh --> staging : docker compose pull && up -d
 ghcr --> staging : pull des images
 staging ..> prod : tag vX.Y.Z\napprobation manuelle\nmêmes images
