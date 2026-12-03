@@ -1,0 +1,43 @@
+name: Livraison production
+
+# Un tag vX.Y.Z déploie en production les images DÉJÀ validées en recette pour ce commit (aucune reconstruction), après
+# l'approbation manuelle de l'autre membre du binôme (environnement GitHub « production » avec relecteur obligatoire, CDC §15.3).
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  verifier:
+    name: Contrôler le tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.contexte.outputs.sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Le tag désigne un commit de main
+        id: contexte
+        run: |
+          SHA=$(git rev-list -n 1 "$GITHUB_REF")
+          git merge-base --is-ancestor "$SHA" origin/main \
+            || { echo "::error::Le commit $SHA n'appartient pas à main : on ne livre que ce qui a été relu et fusionné"; exit 1; }
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  production:
+    name: Production
+    needs: verifier
+    # L'approbation est demandée par l'environnement « production » (réglages du dépôt), au démarrage de ce travail
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      sha: ${{ needs.verifier.outputs.sha }}
+      tag: ${{ github.ref_name }}
+      build: false
