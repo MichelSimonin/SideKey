@@ -98,6 +98,19 @@ jobs:
       - name: Base de test (schéma, fonctions, triggers et jeu d'essai)
         run: PGDATABASE=sidekey_test sh sql/bin/db-seed.sh --reset
 
+      # La chaîne de migrations est celle du déploiement (recette, production) : elle doit donner le schéma exact des fichiers SQL
+      # appliqués ci-dessus par db-seed.sh. Constat T-04 : cinq migrations échouaient sur une base vide, personne ne les jouait.
+      - name: Migrations Doctrine sur base vide et schéma identique à celui des fichiers SQL
+        run: |
+          psql -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE sidekey_migrations'
+          PGDATABASE=sidekey_migrations psql -X -q -v ON_ERROR_STOP=1 -v owner_pw=change_me_dev -v app_pw=change_me_dev             -v reporting_pw=change_me_dev -v backup_pw=change_me_dev -f sql/roles/01_roles.sql
+          DATABASE_URL='postgresql://sk_owner:change_me_dev@localhost:5432/sidekey_migrations?serverVersion=17&charset=utf8'             php bin/console doctrine:migrations:migrate --no-interaction
+          attendu=$(psql -d sidekey_test -At -f tests/Database/signature_schema.sql)
+          obtenu=$(psql -d sidekey_migrations -At -f tests/Database/signature_schema.sql)
+          echo "schéma des fichiers SQL : $attendu"
+          echo "schéma des migrations   : $obtenu"
+          [ "$attendu" = "$obtenu" ] || { echo "::error::Les migrations Doctrine ne donnent pas le schéma des fichiers SQL"; exit 1; }
+
       - name: Tests PHPUnit avec couverture
         run: >-
           php bin/phpunit --testdox
@@ -198,6 +211,46 @@ jobs:
         run: |
           cp .env.example .env
           docker compose config --quiet
+
+      # Pile de recette et de production (T-04) : le compose, le Caddyfile et les scripts d'exploitation sont vérifiés à chaque PR
+      - name: Valider la pile de production (compose, Caddyfile, scripts)
+        run: |
+          sh infra/scripts/gen-secrets.sh > "$RUNNER_TEMP/secrets.env"
+          {
+            cat "$RUNNER_TEMP/secrets.env"
+            printf '%s\n' SITE_ADDRESS=ci.example PUBLIC_URL=https://ci.example IMAGE_PREFIX=ci IMAGE_TAG=ci \
+              POSTGRES_DB=sidekey POSTGRES_USER=sidekey_admin JWT_SECRET_KEY=x JWT_PUBLIC_KEY=x
+          } > infra/.env
+          docker compose -f infra/docker-compose.prod.yml config --quiet
+          docker run --rm -e SITE_ADDRESS=ci.example -e TLS_MODE=public -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro"             caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile
+          docker run --rm -e SITE_ADDRESS=ci.example -e TLS_MODE=internal -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro"             caddy:2.10-alpine caddy validate --config /etc/caddy/Caddyfile
+          rm -f infra/.env
+          shellcheck -x -S warning infra/scripts/*.sh api/sql/bin/seed-recette.sh
+
+  # Les images de production se construisent à chaque PR (pas seulement au déploiement) : un Dockerfile cassé est vu avant la fusion
+  images:
+    name: Images de production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with:
+          persist-credentials: false
+
+      - name: Construire l'image PHP
+        run: docker build --file docker/php/Dockerfile.prod --tag sidekey-php:ci .
+
+      - name: Construire l'image Nginx (SPA compilée)
+        run: docker build --file docker/nginx/Dockerfile.prod --tag sidekey-nginx:ci .
+
+      # Contrôles de l'image finale : pas d'outils de développement, utilisateur non privilégié pour le code applicatif
+      - name: Contrôler l'image PHP
+        run: |
+          docker run --rm sidekey-php:ci sh -c '
+            ! command -v composer && ! php -m | grep -qi xdebug &&
+            grep -q "^display_errors = Off" /usr/local/etc/php/conf.d/zz-app.ini &&
+            test ! -e vendor/phpunit && test ! -e vendor/phpstan &&
+            php bin/console about --env=prod >/dev/null'
 
   database:
     name: Base de données (PostgreSQL)
@@ -386,7 +439,7 @@ jobs:
   ci-success:
     name: ci-success
     if: always()
-    needs: [api, phpstan, semgrep, front, docker, database, zap, e2e]
+    needs: [api, phpstan, semgrep, front, docker, images, database, zap, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Tous les jobs doivent réussir

@@ -1,0 +1,48 @@
+name: Déploiement recette
+
+# Chaque fusion sur main, une fois la CI entièrement verte, déploie le commit en recette (CDC §15.3, ENF-13).
+# « workflow_run » : le déploiement part d'un commit déjà validé par ci-success, sans refaire tourner les tests ici.
+# Filtré sur l'événement « push » de main : une pull request (y compris depuis un fork) ne déclenche jamais de déploiement.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Redéploiement à la main du dernier commit de main (par exemple après une rotation de secret)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  cible:
+    name: Commit à déployer
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - id: sha
+        env:
+          SHA_CI: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Le redéploiement manuel se lance depuis main"; exit 1; }
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=$SHA_CI" >> "$GITHUB_OUTPUT"
+          fi
+
+  deployer:
+    name: Recette
+    needs: cible
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+      sha: ${{ needs.cible.outputs.sha }}
+      tag: ${{ needs.cible.outputs.sha }}
+      build: true
