@@ -164,6 +164,7 @@ services:
       SK_REPORTING_PASSWORD: ${SK_REPORTING_PASSWORD:?}
       SK_BACKUP_PASSWORD: ${SK_BACKUP_PASSWORD:?}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      DEMO_RESET: ${DEMO_RESET:-}
     depends_on:
       database:
         condition: service_healthy

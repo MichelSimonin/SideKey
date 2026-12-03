@@ -103,6 +103,8 @@ jobs:
           HTTPS_PORT: ${{ vars.HTTPS_PORT }}
           POSTGRES_DB: ${{ vars.POSTGRES_DB }}
           POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+          # Recette : « 1 » réimpose le mot de passe de démo et retire l'A2F des comptes @sidekey.test (voir seed-recette.sh)
+          DEMO_RESET: ${{ vars.DEMO_RESET }}
           # Secrets de l'environnement (générés par infra/scripts/gen-secrets.sh)
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           SK_OWNER_PASSWORD: ${{ secrets.SK_OWNER_PASSWORD }}
@@ -128,7 +130,7 @@ jobs:
             echo "IMAGE_PREFIX=$PREFIX"
             for nom in SITE_ADDRESS PUBLIC_URL POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD SK_OWNER_PASSWORD SK_APP_PASSWORD \
                        SK_REPORTING_PASSWORD SK_BACKUP_PASSWORD REDIS_PASSWORD APP_SECRET LICENSE_KEY_ENC_KEY LICENSE_KEY_HMAC_KEY \
-                       TOTP_ENC_KEY JWT_PASSPHRASE JWT_SECRET_KEY_B64 JWT_PUBLIC_KEY_B64 DEMO_PASSWORD; do
+                       TOTP_ENC_KEY JWT_PASSPHRASE JWT_SECRET_KEY_B64 JWT_PUBLIC_KEY_B64 DEMO_PASSWORD DEMO_RESET; do
               eval "valeur=\${$nom:-}"
               printf '%s=%s\n' "$nom" "$valeur"
             done
