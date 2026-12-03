@@ -80,6 +80,11 @@ a {
   outline-offset: 2px;
 }
 
+/* Cible de focus programmatique (lien d'évitement, changement d'écran) : zone non interactive, pas d'anneau autour de toute la page */
+main:focus-visible {
+  outline: none;
+}
+
 .mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;

@@ -14,6 +14,7 @@
     "catalogue": "Catalogue",
     "mainNav": "Main navigation",
     "admin": "Administration",
+    "stripLabel": "Site information",
     "strip": "Keys delivered to your account in seconds · data hosted in the EU · training project",
     "cart": "Cart",
     "cartCount_one": ", {{count}} key",
