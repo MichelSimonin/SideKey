@@ -136,6 +136,18 @@ jobs:
           } > "$ENVFILE"
           echo "ENVFILE=$ENVFILE" >> "$GITHUB_ENV"
 
+      # Machine sans adresse publique (connexion mobile, NAT d'opérateur) : le runner rejoint le réseau privé Tailscale le temps du job.
+      # Nœud éphémère, étiqueté (tag:ci), limité par la politique d'accès du tailnet aux seuls ports de la machine de recette ;
+      # aucun port n'est ouvert sur Internet. Activé par la variable USE_TAILSCALE=true de l'environnement GitHub.
+      - name: Rejoindre le réseau privé Tailscale
+        if: ${{ vars.USE_TAILSCALE == 'true' }}
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c  # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_CLIENT_SECRET }}
+          tags: tag:ci
+          ping: ${{ vars.DEPLOY_HOST }}
+
       - name: Préparer SSH
         env:
           CLE: ${{ secrets.DEPLOY_SSH_KEY }}
