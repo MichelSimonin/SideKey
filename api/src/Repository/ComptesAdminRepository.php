@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Service\Admin\CompteAdmin;
+use App\Service\Admin\ChangementRole;
 use App\Service\Admin\ComptesAdmin;
 use App\Service\Panier\PanierId;
 use Doctrine\DBAL\Connection;
@@ -59,23 +60,28 @@ final class ComptesAdminRepository implements ComptesAdmin
         ];
     }
 
-    public function changerRole(string $utilisateurId, string $role): bool
+    public function changerRole(string $utilisateurId, string $role): ChangementRole
     {
         if (!PanierId::estUuid($utilisateurId)) {
-            return false;
+            return ChangementRole::Introuvable;
         }
         $id = strtolower($utilisateurId);
 
-        return $this->connexion->transactional(static function (Connection $c) use ($id, $role): bool {
+        return $this->connexion->transactional(static function (Connection $c) use ($id, $role): ChangementRole {
             $existe = $c->fetchOne('SELECT 1 FROM utilisateur WHERE id = :id::uuid AND anonymise_le IS NULL FOR UPDATE', ['id' => $id]);
             if (false === $existe) {
-                return false;
+                return ChangementRole::Introuvable;
+            }
+            // Contrôle sous verrou : un administrateur ne peut pas en rétrograder un autre.
+            $admin = $c->fetchOne("SELECT 1 FROM utilisateur_role WHERE utilisateur_id = :id::uuid AND role_code = 'ADMIN'", ['id' => $id]);
+            if (false !== $admin) {
+                return ChangementRole::CibleAdministrateur;
             }
             $c->executeStatement('DELETE FROM utilisateur_role WHERE utilisateur_id = :id::uuid', ['id' => $id]);
             $c->executeStatement('INSERT INTO utilisateur_role (utilisateur_id, role_code) VALUES (:id::uuid, :role)', ['id' => $id, 'role' => $role]);
             $c->executeStatement('UPDATE utilisateur SET modifie_le = now() WHERE id = :id::uuid', ['id' => $id]);
 
-            return true;
+            return ChangementRole::Fait;
         });
     }
 }
