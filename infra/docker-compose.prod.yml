@@ -28,8 +28,10 @@ x-api-env: &api-env
   LICENSE_KEY_ENC_KEY: ${LICENSE_KEY_ENC_KEY:?}
   LICENSE_KEY_HMAC_KEY: ${LICENSE_KEY_HMAC_KEY:?}
   TOTP_ENC_KEY: ${TOTP_ENC_KEY:?}
-  # SPA et API partagent la même origine : aucune origine tierce n'est autorisée par CORS
-  CORS_ALLOW_ORIGIN: '^$'
+  # SPA et API partagent la même origine : seule l'adresse publique est autorisée (aucune origine tierce). Le navigateur envoie
+  # l'en-tête Origin même sur un POST de même origine, et /api/token/refresh l'exige : avec « ^$ », chaque rechargement de page
+  # déconnectait l'utilisateur. CORS_ORIGIN_RE est PUBLIC_URL avec les points échappés, calculé par deploy.sh ; « $$ » = « $ » littéral.
+  CORS_ALLOW_ORIGIN: '^${CORS_ORIGIN_RE:?CORS_ORIGIN_RE manquante (calculée par deploy.sh)}$$'
   # Caddy puis Nginx sont les seuls intermédiaires : leurs adresses privées sont de confiance, pas celles d'Internet
   SYMFONY_TRUSTED_PROXIES: private_ranges
 
