@@ -42,7 +42,7 @@
 
 | Compétence (AT2) | Ce qui la démontre dans SideKey | Section | État |
 |---|---|---|---|
-| **C5** — Analyser les besoins et maquetter une application | 7 personas, besoins BX-01 à BX-24, user stories MoSCoW, maquettes desktop dans Figma puis **maquettes interactives et wireframes des 19 écrans dans Penpot**, schéma d'enchaînement, exigences RGAA, RGPD et éco-conception, maquette intégrée dans le front | §3, §5 | ✅ · ⏳ revue persona à deux |
+| **C5** — Analyser les besoins et maquetter une application | 7 personas, besoins BX-01 à BX-24, user stories MoSCoW, **maquettes interactives et wireframes des 19 écrans dans Penpot**, schéma d'enchaînement, exigences RGAA, RGPD et éco-conception, maquette intégrée dans le front | §3, §5 | ✅ · ⏳ revue persona à deux |
 | **C6** — Définir l'architecture logicielle d'une application multicouche répartie | Architecture SPA ↔ API REST en couches ↔ PostgreSQL + Redis, matrice de justification de la stack, 11 ADR, diagrammes de composants et de déploiement, DICP, patrons de conception et de sécurité | §6, §7 | ✅ conception · ✅ implémentation de l'API : couches, voters (RBAC, propriété des clés), A2F, chiffrement, commande transactionnelle, paiement simulé (Strategy) et back-office (catalogue, commandes, audit) livrés · ✅ front : tunnel E04 à E08, espace client E09 et E10, back-office E11 à E16, avis (C-02, #68) |
 | **C7** — Concevoir et mettre en place une base de données relationnelle | MCD (20 entités), MLD (21 tables), MPD PostgreSQL 17 ; rôles SGBD, jeu d'essai, sauvegarde et restauration | §6.4, §8.1, annexe A.7 | ✅ conception · ✅ schéma, rôles, jeu d'essai (T-01) · ✅ PL/pgSQL (T-02) |
 | **C8** — Développer des composants d'accès aux données SQL et NoSQL | Repositories Doctrine, PL/pgSQL défensif, `FOR UPDATE SKIP LOCKED`, verrouillage optimiste, Redis (panier, réservations, jetons, limitation de débit) | §6.6, §6.7, §7.4, §8 | ✅ PL/pgSQL et `SKIP LOCKED` (T-02, F-10), Redis (F-05, F-03, F-01, F-07), repositories DBAL dont le chiffrement des clés (F-08), la commande transactionnelle prouvée en concurrence réelle (F-06), le verrouillage optimiste (F-09) et la décision du back-office tracée dans la même transaction (F-10) |
@@ -153,28 +153,42 @@ Source : CDC §5 et §6.
 | Code et revues | GitHub, PR obligatoires | Relecture croisée systématique |
 | CI/CD | GitHub Actions | Bloque la fusion si un contrôle échoue |
 | Modélisation | PlantUML | Diagrammes en texte, versionnés et relus en PR |
-| Maquettes | Figma, puis Penpot | Figma pour les premières maquettes desktop ; Penpot (libre, sans limite de pages) pour les maquettes interactives et les wireframes, une fois la limite du plan gratuit de Figma atteinte |
+| Maquettes | Penpot | Outil libre et open source, sans limite de pages : maquettes interactives et wireframes des 19 écrans |
 | Environnement | Docker Compose + Makefile | Installation identique sur chaque poste (BX-21) |
 
 ### 4.3 Backlog et répartition ✅
 
 Le backlog compte **36 éléments**, importés dans GitHub Projects par un script (`scripts/import_backlog.py`) qui crée les issues, labels, jalons et champs (Priorité, Attribution, Estimation, Jour, ID) :
 
-| Groupe | Contenu | Attribution |
-|---|---|---|
-| Conception et socle (S1) | C-01 à C-03, T-00 à T-04, F-02 à F-05 | Ensemble, M1, M2 |
-| Features prioritaires (S2) | F-01, F-06 à F-10, T-03 | M1 / M2 |
-| Pool (J10+) | P-01 à P-13, classées par rang | Attribuées au fil de l'avancement |
-| Livraison (S3) | L-01 à L-05 | Ensemble |
+- **Conception et socle (S1)** : C-01 à C-03, T-00 à T-04, F-02 à F-05. Attribution : ensemble, M1, M2.
+- **Features prioritaires (S2)** : F-01, F-06 à F-10, T-03. Attribution : M1 / M2.
+- **Pool (J10+)** : P-01 à P-13, classées par rang. Attribuées au fil de l'avancement.
+- **Livraison (S3)** : L-01 à L-05. Attribution : ensemble.
 
 Règles d'attribution du pool : le premier membre libre prend la feature la mieux classée ; une seule feature en cours par personne ; une feature en retard est réattribuée à la revue du soir ; aucune nouvelle feature après le J10.
 
 **Répartition réelle au 01/12/2026** (auteur de la PR fusionnée, d'après GitHub) :
 
-| Membre | Tâches menées de bout en bout | PR |
-|---|---|---|
-| M1 — Michel Simonin | T-01 schéma, rôles SGBD, jeu d'essai, sauvegarde · F-03 authentification JWT et RBAC · F-01 catalogue et cache Redis · F-04 A2F du back-office · F-09 back-office du catalogue · F-07 paiement simulé et anti-fraude · T-03 CI complète ; conception : modèle de données, ADR, DICP (C-03), maquettes desktop FR (C-02, #40) | #38, #40, #44, #47, #48, #50, #52, #53, #54 |
-| M2 — Benjamin Nativel | T-00 CI · F-02 internationalisation · T-02 PL/pgSQL défensif · F-05 panier et réservation · F-08 clés de licence · F-06 commande et concurrence · F-10 back-office des commandes et journal d'audit ; conception : inventaire des écrans, enchaînement et premières maquettes desktop (C-02, #39), décisions du modèle de données, première version du dossier (L-03) ; **intégration de la maquette** (C-02) : tunnel, espace client, back-office et, pris dans le pool, P-01 avis et modération, P-05 droits RGPD, P-06 A2F client, P-11 écran du journal, P-12 tableau de bord ; dossier complété (L-03) | #37, #39, #41, #42, #43, #45, #46, #49, #51, #55, #67, #68 |
+- **M1 — Michel Simonin** (PR #38, #40, #44, #47, #48, #50, #52, #53, #54)
+  - T-01 schéma, rôles SGBD, jeu d'essai, sauvegarde
+  - F-03 authentification JWT et RBAC
+  - F-01 catalogue et cache Redis
+  - F-04 A2F du back-office
+  - F-09 back-office du catalogue
+  - F-07 paiement simulé et anti-fraude
+  - T-03 CI complète
+  - Conception : modèle de données, ADR, DICP (C-03), maquettes desktop FR (C-02, #40)
+- **M2 — Benjamin Nativel** (PR #37, #39, #41, #42, #43, #45, #46, #49, #51, #55, #67, #68)
+  - T-00 CI
+  - F-02 internationalisation
+  - T-02 PL/pgSQL défensif
+  - F-05 panier et réservation
+  - F-08 clés de licence
+  - F-06 commande et concurrence
+  - F-10 back-office des commandes et journal d'audit
+  - Conception : inventaire des écrans, enchaînement et premières maquettes desktop (C-02, #39), décisions du modèle de données, première version du dossier (L-03)
+  - **Intégration de la maquette** (C-02) : tunnel, espace client, back-office et, pris dans le pool, P-01 avis et modération, P-05 droits RGPD, P-06 A2F client, P-11 écran du journal, P-12 tableau de bord
+  - Dossier complété (L-03)
 
 Toutes les features prioritaires (S2) sont livrées, ainsi que cinq éléments du pool (P-01, P-05, P-06, P-11, P-12) et l'intégration de la maquette. Reste attribué : M2 → T-04 (déploiement continu : pipeline, images, scripts, retour arrière et essai local livrés dans sa PR ; le premier déploiement sur la machine de recette a réussi le 3 décembre 2026). Le reste du pool (P-02 à P-04, P-07 à P-10, P-13) se répartit selon les règles ci-dessus.
 
@@ -234,8 +248,7 @@ Diagrammes : [cas d'utilisation global](../uml/exports/uc-global.svg), [front-of
 
 ![Enchaînement des écrans de SideKey](../maquettes/enchainement-ecrans.png)
 
-- **Maquettes Figma** « SideKey — Maquettes » : composants SideKey (en-tête et pied de page FR / EN, carte jeu, badge PEGI, étapes du tunnel, bandeau « paiement fictif », menu admin) construits sur les composants et tokens du Simple Design System ; **E01 à E16 en desktop FR** réalisés.
-- **Maquettes interactives et wireframes dans Penpot** : la limite du plan gratuit de Figma étant atteinte, la suite s'est faite dans Penpot, outil libre. La page « Maquettes interactives » relie les **19 écrans** (les 16 écrans du CDC, plus les sous-écrans du profil et de la sécurité) par **180 liens** et deux parcours jouables : « Parcours d'achat » (E01 → E08) et « Back-office » (connexion A2F → E11 → E16). La page « Wireframes » reprend les mêmes 19 écrans en gris, sans style, pour valider la structure avant le visuel.
+- **Maquettes interactives et wireframes dans Penpot**, outil libre et open source. La page « Maquettes interactives » relie les **19 écrans** (les 16 écrans du CDC, plus les sous-écrans du profil et de la sécurité) par **180 liens** et deux parcours jouables : « Parcours d'achat » (E01 → E08) et « Back-office » (connexion A2F → E11 → E16). La page « Wireframes » reprend les mêmes 19 écrans en gris, sans style, pour valider la structure avant le visuel.
 - **Thème sobre** : fond clair, un seul accent bleu (#3346C8), états écrits en texte et en couleur ; chaque couleur de texte vérifiée à au moins 4,5:1 sur son fond (RGAA 3.2). Le choix d'un thème plus vif, inspiré des sites de vente de clés, a été écarté : il dégradait les contrastes et chargeait l'écran.
 - **Contrôle de périmètre** : la maquette a été relue écran par écran contre le MPD et le CDC ; elle n'ajoute **aucun champ en base ni aucune fonctionnalité** hors backlog (les écrans du pool, comme E11 ou E15, correspondent à P-12 et P-01).
 - 📝 Préparés : [spécification des écrans mobiles](../maquettes/mobile.md) (E02, E03, E04, E07), [textes FR → EN](../maquettes/traduction-en.md) du parcours E01 → E08, [grille de revue persona](../maquettes/revue-persona.md).
@@ -988,7 +1001,7 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 
 ### 13.1 Fait
 
-Conception complète (besoins, maquettes Figma et Penpot, 11 ADR, 17 diagrammes, MCD / MLD / MPD, DICP) ; socle et CI complète (T-00, T-03) ; base de données et PL/pgSQL (T-01, T-02) ; les dix features prioritaires F-01 à F-10 ; l'intégration de la maquette (C-02) et sept éléments du pool (P-01, P-02, P-03, P-05, P-06, P-11, P-12) ; les tests de sécurité croisés et l'audit d'accessibilité (L-01). Le tableau détaillé, avec les preuves dans le dépôt, est en [annexe C](#annexe-c--état-détaillé-de-ce-qui-est-fait).
+Conception complète (besoins, maquettes Penpot, 11 ADR, 17 diagrammes, MCD / MLD / MPD, DICP) ; socle et CI complète (T-00, T-03) ; base de données et PL/pgSQL (T-01, T-02) ; les dix features prioritaires F-01 à F-10 ; l'intégration de la maquette (C-02) et sept éléments du pool (P-01, P-02, P-03, P-05, P-06, P-11, P-12) ; les tests de sécurité croisés et l'audit d'accessibilité (L-01). Le tableau détaillé, avec les preuves dans le dépôt, est en [annexe C](#annexe-c--état-détaillé-de-ce-qui-est-fait).
 
 ### 13.2 Pas encore fait
 
@@ -998,7 +1011,7 @@ Conception complète (besoins, maquettes Figma et Penpot, 11 ADR, 17 diagrammes,
 | Socle | CODEOWNERS, modèles d'issue et de PR, CONTRIBUTING, import du ruleset de `main` | T-00 (#2) |
 | Déploiement | Copie des sauvegardes hors de la machine ; hébergeur dans l'UE et séparation recette / production dès qu'une donnée réelle doit entrer (ADR-0011, « quand rouvrir ») | L-02 (suite) |
 | Fonctionnel | E-mail de confirmation (US-33) ; remboursement d'une commande déjà payée (RG-20) ; réinitialisation du mot de passe (P-04) ; alerte de stock bas (P-09, la liste existe dans le tableau de bord) ; fusion du panier invité (P-10) | Pool |
-| Dossier | Personnalisation par chaque candidat (§4.3, veille §10, recherche anglophone §11, bilan §12) ; cas k6 (§9.3.2), qui attend le premier déploiement en recette (T-04) | L-03 (#34) |
+| Dossier | Personnalisation par chaque candidat (§4.3, veille §10, recherche anglophone §11, bilan §12) ; cas k6 (§9.3.2) : la recette est déployée (T-04, L-02), reste à écrire le scénario des 50 achats simultanés de la dernière clé, à le lancer contre la recette et à reporter le résultat | L-03 (#34) |
 | Livraison | Diaporama, répétition. Audit manuel RGAA avec lecteur d'écran et déclaration d'accessibilité complète (§7.10) | L-04, L-05 |
 
 ### 13.3 Points de vigilance
@@ -1015,7 +1028,7 @@ Conception complète (besoins, maquettes Figma et Penpot, 11 ADR, 17 diagrammes,
 - **Back-office des commandes (F-10)** : la migration `Version20261130090000` (statut de paiement `REMBOURSE`, fonction `fn_refuser_commande`) est jouée par le déploiement. Le refus ne rembourse rien de réel (prestataire simulé). L'écran du journal d'audit existe depuis #68 (P-11).
 - **Déploiement (T-04)** : la recette ne contient que le jeu d'essai, avec un mot de passe propre à l'environnement (secret `DEMO_PASSWORD`) ; ses comptes ADMIN et GESTIONNAIRE enrôlent leur A2F à la première connexion. Les sauvegardes restent sur le disque de la machine. Les cinq premières migrations ne se jouaient pas sur une base vide avant T-04 (§6.9) ; l'ordre des migrations et des fichiers SQL est désormais comparé en CI. La production de la v1 est la même machine (ADR-0011) : recette et production partagent pile, base et secrets, et la base contient le jeu d'essai ; aucune donnée personnelle réelle n'y entre.
 - **Outillage** : `make coverage` appelle `php` sur le poste pour contrôler le seuil, alors que PHP n'est installé que dans le conteneur ; le script se lance à la main dans le conteneur en attendant une correction du Makefile.
-- **Maquettes** : le plan Starter de Figma limite le fichier à 3 pages ; les maquettes interactives et les wireframes ont donc été faits dans **Penpot**. Les deux outils coexistent : Figma pour les premières maquettes desktop, Penpot pour la version de référence.
+- **Maquettes** : les maquettes interactives et les wireframes ont été faits dans **Penpot**, outil libre et sans limite de pages, qui reste la version de référence des 19 écrans.
 - **Avis (P-01)** : le jeu d'essai contient 25 avis (15 publiés, 6 en attente, 4 refusés) pour la démonstration de E15. La langue d'un avis est celle du compte de l'auteur ; la détection automatique prévue au §6.5 n'est pas faite.
 - **Captures du dossier** : elles sont produites par `scripts/captures.sh` (Playwright sur la stack « type recette », jeu d'essai frais) et se refont en une commande après une évolution de l'interface. Le script retire l'A2F factice de l'administrateur pour qu'il s'enrôle. Ce travail a révélé deux défauts corrigés : le graphique du tableau de bord était vide (hauteur des barres non calculée) et l'anglais disait « 1 reviews ».
 - **Tests de bout en bout** : l'audit axe est joué sous Chromium et WebKit seulement, son injection faisant planter la page Firefox dans le pilote Playwright sous Linux ; le parcours reste vérifié sous Firefox. Les comptes clients sont choisis sans commande en attente dans le jeu d'essai (client09 en a une).
@@ -1644,7 +1657,7 @@ Deux choix qui ne se voient pas dans le code : (1) le déploiement **ne restaure
 |---|---|---|
 | Expression des besoins | CDC v1.2, 7 personas, 24 besoins, user stories MoSCoW, règles de gestion | [CDC](../cahier_des_charges_v1.2_SideKey.md) |
 | Gestion de projet | Backlog de 36 éléments dans GitHub Projects, conventions Git, branches par tâche, PR relues, répartition réelle par membre (§4.3) | Issues #1–#36, PR #37–#68 |
-| Maquettes | 16 écrans desktop FR dans Figma ; **19 écrans en maquettes interactives (180 liens, 2 parcours) et en wireframes dans Penpot** ; inventaire, enchaînement ; textes FR → EN de E01 à E08, spécification mobile, grille de revue persona | [docs/maquettes](../maquettes/ecrans.md) |
+| Maquettes | **19 écrans en maquettes interactives (180 liens, 2 parcours) et en wireframes dans Penpot** ; inventaire, enchaînement ; textes FR → EN de E01 à E08, spécification mobile, grille de revue persona | [docs/maquettes](../maquettes/ecrans.md) |
 | Conception | 11 ADR, 17 diagrammes PlantUML, architecture en couches, MCD / MLD / MPD commentés ; C-03 fermée, critères revérifiés (§6.5) | [docs/adr](../adr/README.md), [docs/uml](../uml/README.md), [docs/architecture](../architecture/README.md) |
 | Sécurité (conception) | Analyse DICP, patrons de sécurité, mapping OWASP | [docs/securite](../securite/README.md) |
 | Tests croisés et accessibilité | Grille OWASP Top 10 par feature, sondes rejouables en CI, quatre défauts corrigés, risques résiduels listés ; audit RGAA des écrans principaux (axe + contrôles propres), cinq corrections (L-01) | [tests-croises-owasp.md](../securite/tests-croises-owasp.md), [audit-rgaa.md](../accessibilite/audit-rgaa.md), `scripts/sondes-securite.sh`, `e2e/tests/audit-rgaa.spec.ts` |
@@ -1719,7 +1732,7 @@ Captures prises le 02/12/2026 dans l'application en fonctionnement (stack « typ
 |---|---|---|
 | #37 | CI GitHub Actions et premiers tests unitaires | T-00 (#2) |
 | #38 | Modélisation des données, architecture, 8 ADR, analyse DICP | C-03 (#4, fermée) |
-| #39 | Inventaire des écrans, enchaînement, maquettes Figma desktop | C-02 (#3) |
+| #39 | Inventaire des écrans, enchaînement, maquettes desktop | C-02 (#3) |
 | #40 | Préparation du mobile et de l'anglais : textes FR → EN de E01 à E08, spécification mobile, grille de revue persona | C-02 (#3) |
 | #41 | Première version du dossier de projet ; décisions de cadrage reformulées en choix du binôme selon le REAC | L-03 (#34) |
 | #42 | Décisions sur les 4 points ouverts du modèle de données | C-03 (#4) |
@@ -1755,3 +1768,49 @@ Captures prises le 02/12/2026 dans l'application en fonctionnement (stack « typ
 | 01/12 | #67 dossier, #68 intégration de la maquette | Tunnel d'achat complet **dans le navigateur**, espace client, back-office complet, avis modérés |
 | 02/12 | #69 dossier, #70 sécurité et ZAP, #71 bout en bout | Sécurité et parcours d'achat vérifiés automatiquement sur une stack « type recette » à chaque PR |
 | 03/12 | #72 déploiement continu | Images de production, recette déployée à chaque fusion, production sur tag avec retour arrière |
+
+### Annexe F — Glossaire
+
+Les sigles et termes techniques employés dans le dossier, par ordre alphabétique :
+
+- **A2F** : Authentification à deux facteurs : mot de passe plus un code à usage unique (TOTP) ou un code de secours. Obligatoire pour le back-office.
+- **ADR** : Architecture Decision Record : fiche courte qui consigne une décision technique, son contexte, les options écartées et ses conséquences.
+- **AES-256-GCM** : Algorithme de chiffrement symétrique authentifié utilisé pour chiffrer les clés de licence au repos ; toute altération du texte chiffré est détectée.
+- **API REST** : Interface HTTP exposée par le back-end Symfony, consommée par le front React en JSON.
+- **Back-office** : Partie de l'application réservée au personnel (gestionnaire, modérateur, administrateur) : catalogue, import de clés, commandes, avis, comptes.
+- **CDA** : Concepteur Développeur d'Applications : titre professionnel visé, défini par le REAC.
+- **CI / CD** : Intégration continue / déploiement continu : à chaque PR, la CI lance audits, analyses et tests ; à chaque fusion, la recette est déployée automatiquement.
+- **Clé de licence** : Code d'activation unique d'un jeu sur une plateforme (Steam, PlayStation, Xbox, Nintendo). Bien unique et sensible : jamais vendu deux fois, jamais affiché en clair hors de son propriétaire.
+- **CORS** : Cross-Origin Resource Sharing : règles du navigateur qui décident quelles origines peuvent appeler l'API.
+- **CSP** : Content Security Policy : en-tête HTTP qui limite les sources de scripts, styles et images, pour réduire l'impact d'une faille XSS.
+- **CSRF** : Cross-Site Request Forgery : attaque qui fait exécuter une action à un utilisateur connecté depuis un autre site. Parée par SameSite, l'en-tête Origin et un jeton de double soumission.
+- **DICP** : Disponibilité, Intégrité, Confidentialité, Preuve : grille d'analyse des besoins de sécurité de chaque donnée.
+- **Docker / Docker Compose** : Conteneurs qui rendent l'environnement identique sur chaque poste, en CI et sur la machine de recette.
+- **HMAC** : Empreinte calculée avec une clé secrète. Sert à détecter un doublon de clé de licence sans la déchiffrer, et à lier le jeton CSRF au jeton de rafraîchissement.
+- **Jeu d'essai** : Données de test connues (comptes, jeux, offres, clés) chargées en base pour démontrer et vérifier les fonctionnalités.
+- **JWT** : JSON Web Token : jeton d'accès signé (RS256), valable 15 minutes, envoyé dans l'en-tête Authorization. Il est renouvelé par un jeton de rafraîchissement stocké dans un cookie HttpOnly.
+- **k6** : Outil de test de charge scriptable, prévu pour simuler 50 achats simultanés de la dernière clé en recette.
+- **MCD / MLD / MPD** : Modèles conceptuel, logique et physique des données (méthode Merise), du schéma entité-association jusqu'aux tables PostgreSQL.
+- **MoSCoW** : Méthode de priorisation : Must, Should, Could, Won't.
+- **OWASP Top 10** : Liste de référence des dix catégories de risques les plus critiques pour les applications web.
+- **OWASP ZAP** : Scanner de sécurité automatisé, lancé dans la CI contre la stack « type recette ».
+- **PEGI** : Pan European Game Information : classification par âge affichée sur chaque jeu.
+- **Penpot** : Outil de maquettage libre et open source utilisé pour les maquettes interactives et les wireframes des 19 écrans.
+- **Persona** : Utilisateur type fictif, décrit par ses objectifs et ses contraintes, qui sert à justifier les besoins et les écrans.
+- **PL/pgSQL** : Langage procédural de PostgreSQL, utilisé pour les fonctions et triggers défensifs (réservation de la dernière clé, intégrité).
+- **Playwright** : Outil de tests de bout en bout qui pilote de vrais navigateurs (Chromium, Firefox, WebKit).
+- **PR** : Pull Request : demande de fusion d'une branche dans main, relue et validée par la CI avant fusion.
+- **RBAC** : Role-Based Access Control : contrôle d'accès par rôles (CLIENT, MODERATEUR, GESTIONNAIRE, ADMIN) traduits en permissions.
+- **REAC** : Référentiel Emploi Activités Compétences du titre CDA.
+- **Recette** : Environnement de validation, déployé automatiquement à chaque fusion, proche de la production.
+- **Redis** : Base NoSQL clé-valeur en mémoire : panier, réservations temporaires, cache du catalogue, jetons de rafraîchissement et de révocation, limitation de débit.
+- **RGAA** : Référentiel Général d'Amélioration de l'Accessibilité, déclinaison française des WCAG.
+- **RGPD** : Règlement Général sur la Protection des Données : droits d'accès, de rectification et d'effacement, minimisation des données.
+- **SameSite** : Attribut de cookie qui empêche son envoi depuis un autre site ; Strict pour le cookie de rafraîchissement.
+- **SPA** : Single Page Application : le front React, chargé une fois puis mis à jour sans rechargement de page.
+- **TOTP** : Time-based One-Time Password : code à 6 chiffres qui change toutes les 30 secondes, généré par une application d'authentification.
+- **User story** : Besoin exprimé du point de vue d'un utilisateur (« En tant que…, je veux…, afin de… »), avec des critères d'acceptation testables.
+- **UUID** : Identifiant unique universel, utilisé comme clé primaire pour ne pas exposer d'identifiants séquentiels devinables.
+- **WCAG** : Web Content Accessibility Guidelines : règles internationales d'accessibilité du W3C (niveaux A et AA visés).
+- **Wireframe** : Maquette en niveaux de gris, sans style, qui valide la structure d'un écran avant le visuel.
+- **XSS** : Cross-Site Scripting : injection de script dans une page. Parée par l'échappement de React et la CSP.

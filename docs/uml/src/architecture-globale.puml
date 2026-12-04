@@ -1,0 +1,78 @@
+@startuml architecture-globale
+' ============================================================================
+' SideKey — Architecture d'ensemble
+' Notation  : diagramme de composants UML (vue d'ensemble, une page)
+' Objet     : du navigateur aux données, puis la chaîne CI/CD qui livre l'ensemble
+' Source    : compose.yaml, infra/docker-compose.prod.yml, ADR-0006, ADR-0010
+' Exports   : docs/uml/exports/architecture-globale.svg et .png (make uml)
+' ============================================================================
+
+title Architecture d'ensemble — SideKey\n<size:12>SPA React · API Symfony en couches · PostgreSQL (référence) · Redis (éphémère) · CI/CD GitHub</size>
+
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam ArrowColor #455A64
+skinparam ArrowFontColor #37474F
+skinparam ArrowFontSize 11
+skinparam BackgroundColor #FFFFFF
+skinparam nodesep 30
+skinparam ranksep 50
+skinparam wrapWidth 220
+skinparam component {
+  BackgroundColor #F7F9FB
+  BorderColor #37474F
+}
+skinparam database {
+  BackgroundColor #ECEFF1
+  BorderColor #37474F
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #90A4AE
+}
+skinparam actor {
+  BorderColor #37474F
+}
+
+actor "Client\n(visiteur, acheteur)" as client
+actor "Personnel\n(gestionnaire, modérateur,\nadministrateur)" as staff
+
+package "Navigateur" {
+  component "SPA React 19 + Vite\nFR / EN · RGAA\njeton d'accès en mémoire" as spa
+}
+
+package "Serveur (Docker Compose)" {
+  component "Caddy\nHTTPS, certificats" as caddy
+  component "Nginx\nSPA compilée · CSP · /api → PHP-FPM" as nginx
+  package "API Symfony 7.4 (PHP-FPM)" {
+    component "Présentation\ncontrôleurs, DTO validés,\nlimitation de débit" as pres
+    component "Métier\nservices, voters RBAC + A2F,\ntransactions, anti-fraude, audit" as metier
+    component "Données\nrepositories DBAL, PL/pgSQL,\nchiffrement AES-256-GCM" as donnees
+    component "PSP simulé\n(Strategy)" as psp
+  }
+  component "Worker Messenger\nlibère les réservations expirées" as worker
+  database "PostgreSQL 17\nréférence : comptes, catalogue,\nclés chiffrées, commandes, audit" as pg
+  database "Redis 8\npaniers, réservations 15 min,\njetons, limitation de débit, cache" as redis
+}
+
+package "GitHub" {
+  component "Actions\nCI bloquante (tests, PHPStan,\nSemgrep, ZAP, Playwright)" as ci
+  component "GHCR\nimages PHP et Nginx" as ghcr
+}
+
+client --> spa
+staff --> spa
+spa --> caddy : HTTPS + JSON\nBearer JWT
+caddy --> nginx
+nginx --> pres : FastCGI
+pres --> metier
+metier --> donnees
+metier --> psp
+donnees --> pg : SQL (compte sk_app)
+donnees --> redis
+worker --> pg
+worker --> redis
+ci --> ghcr : fusion sur main
+ghcr ..> caddy : déploiement SSH\n(recette, tag → production)
+@enduml
