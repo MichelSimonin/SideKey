@@ -20,9 +20,12 @@ jobs:
     name: Commit à déployer
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    # Variable du dépôt RECETTE_EN_PAUSE=true : la machine héberge aussi la production (ADR-0011) ; on gèle la version livrée (par exemple
+    # pendant la soutenance) en suspendant les déploiements automatiques de main, sans rien supprimer.
     if: >-
+      vars.RECETTE_EN_PAUSE != 'true' && (
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     outputs:
       sha: ${{ steps.sha.outputs.sha }}
     steps:

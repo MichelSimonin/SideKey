@@ -18,6 +18,7 @@ Ces fiches ne racontent pas le code : elles expliquent **pourquoi** il est écri
 | ADR-0008 | [Paiement simulé et anti-fraude de niveau Équilibré](0008-paiement-simule-et-anti-fraude.md)                    | Accepté | F12 (§0.1), R3 (§0.3) | 2026-11-23 |
 | ADR-0009 | [Analyse statique, analyse de sécurité et couverture dans la CI](0009-ci-analyse-statique-securite-et-couverture.md) | Accepté | ENF-07, ENF-09 (§13) | 2026-11-30 |
 | ADR-0010 | [Recette hébergée sur la machine du binôme, déploiement par SSH](0010-recette-sur-la-machine-du-binome.md) | Accepté | R10 (§19), §15.3 | 2026-12-02 |
+| ADR-0011 | [La production de la v1.0.0 est hébergée sur la machine du binôme](0011-production-v1-sur-la-machine-du-binome.md) | Accepté | R10 (§19), §15.3 | 2026-12-04 |
 
 Les huit fiches sont produites par le ticket **#4 (C-03)** « Modélisation PlantUML et ADR ». Les décisions B1, B2, B3, B5, R1, R3 et R4, ainsi que F12, y sont traduites ; les tickets de mise en œuvre sont rappelés dans chaque fiche.
 
@@ -92,7 +93,7 @@ Le binôme porte le rôle de PO (F8) : il tranche les arbitrages de périmètre,
 
 | Sujet                                                            | Pourquoi un ADR                                                                                                                 | Déclencheur                        |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Fournisseur d'hébergement de la production                       | ADR-0005 fixe le principe de l'UE, ADR-0010 héberge la recette ; le prestataire de la production, son prix et la sous-traitance RGPD restent à tracer | Ouverture de la production (R10)   |
+| Fournisseur d'hébergement de la production après la v1            | ADR-0011 héberge la v1.0.0 sur la machine du binôme (démonstration, sans client réel) ; un prestataire dans l'UE, son prix et la sous-traitance RGPD restent à tracer | Première donnée personnelle réelle (R10) |
 | Rotation et versionnement de la clé maître AES et du secret HMAC | ADR-0004 signale que la rotation n'est pas outillée : sans version de clé, une clé compromise est irremplaçable                 | Première clé à changer             |
 | Intégration d'un prestataire de paiement réel                    | F12 et le §11.6 annoncent un branchement v2 grâce au patron Strategy ; PCI DSS et 3-D Secure à cadrer                           | Ouverture commerciale              |
 | Externalisation des sauvegardes et objectifs RPO/RTO             | ENF-14 impose RPO 24 h et RTO 1 h, alors que la sauvegarde vit sur le même VPS                                                  | L-02 (test de restauration)        |
