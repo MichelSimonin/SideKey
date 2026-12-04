@@ -64,7 +64,7 @@ jobs:
           coverage: pcov   # couverture de code (rapport publié plus bas) ; sans effet sur la vitesse des tests hors mesure
 
       - name: Cache Composer
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.composer/cache/files
           key: composer-${{ hashFiles('api/composer.lock') }}
@@ -311,7 +311,7 @@ jobs:
           coverage: none
 
       - name: Cache Composer
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.composer/cache/files
           key: composer-${{ hashFiles('api/composer.lock') }}
@@ -328,7 +328,7 @@ jobs:
         run: php bin/console cache:warmup --env=dev
 
       - name: Cache de PHPStan
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: api/var/cache/phpstan
           key: phpstan-${{ hashFiles('api/composer.lock', 'api/phpstan.dist.neon') }}-${{ github.sha }}
