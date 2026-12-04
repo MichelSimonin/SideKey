@@ -39,7 +39,7 @@ La **recette** tourne sur la machine du binôme, située en France. Le déploiem
 - **Aucun port ouvert sur Internet.** Le runner rejoint le réseau privé Tailscale le temps du job (action officielle épinglée sur un SHA, client OAuth limité à l'étiquette `tag:ci`, nœud éphémère). La politique d'accès du tailnet n'autorise `tag:ci` que vers `tag:recette`, sur les ports tcp 80, 443 et 2222. La machine porte l'étiquette `tag:recette`, et le pare-feu Windows n'accepte ces ports que depuis les adresses Tailscale (100.64.0.0/10).
 - Nom MagicDNS de la machine et autorité interne de Caddy (`TLS_MODE=internal`, sans HSTS) : le navigateur affiche un avertissement tant que le certificat racine n'est pas installé. Let's Encrypt n'est pas utilisable sans port 80 public.
 - La recette ne contient que des **données fictives** (jeu d'essai). Le mot de passe public du dépôt est remplacé à chaque déploiement par un secret de l'environnement ; aucune donnée personnelle réelle n'y entre.
-- La **production** suit le même chemin (`release-production.yml`) sur un tag `vX.Y.Z`, avec l'approbation de l'autre membre, mais elle n'est **pas ouverte** tant que son hébergeur dans l'UE n'est pas choisi : un ADR distinct le consignera.
+- La **production** suit le même chemin (`release-production.yml`) sur un tag `vX.Y.Z`, avec l'approbation de l'autre membre, mais elle n'est **pas ouverte** tant que son hébergeur dans l'UE n'est pas choisi : un ADR distinct le consignera (depuis le 2026-12-04 : [ADR-0011](0011-production-v1-sur-la-machine-du-binome.md), qui héberge la production de la v1 sur cette même machine).
 
 ## Conséquences
 
