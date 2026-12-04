@@ -25,6 +25,11 @@ on:
         description: "true : construire et publier les images (recette) ; false : reprendre celles du SHA (production)"
         required: true
         type: boolean
+      verifier_restauration:
+        description: "true : après les tests de fumée, restaurer la sauvegarde dans une base temporaire et comparer les tables (livraison en production)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -93,7 +98,10 @@ jobs:
             docker buildx imagetools create --tag "$PREFIX-$image:$TAG" "$PREFIX-$image:$SHA"
           done
 
+      # Variable ENV_SUR_LA_MACHINE=true (production hébergée sur la machine de recette, ADR-0011) : les secrets sont déjà dans le .env de la
+      # machine, partagés avec la recette ; rien n'est assemblé ni envoyé, deploy.sh réutilise ce .env.
       - name: Assembler le fichier d'environnement
+        if: ${{ vars.ENV_SUR_LA_MACHINE != 'true' }}
         env:
           # Variables non secrètes de l'environnement
           SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
@@ -171,8 +179,8 @@ jobs:
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          sh infra/scripts/build-payload.sh "$TAG" "$ENVFILE" > "$RUNNER_TEMP/payload.sh"
-          rm -f "$ENVFILE"
+          sh infra/scripts/build-payload.sh "$TAG" "${ENVFILE:--}" > "$RUNNER_TEMP/payload.sh"
+          rm -f "${ENVFILE:-/nonexistent}"
           ssh -i ~/.ssh/deploy_key -p "${PORT:-22}" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
               "${UTILISATEUR:?variable DEPLOY_USER manquante}@${HOTE:?variable DEPLOY_HOST manquante}" \
               "${INTERPRETEUR:+$INTERPRETEUR }sh -s" < "$RUNNER_TEMP/payload.sh"
@@ -191,6 +199,28 @@ jobs:
             sleep 15
           done
           exit 1
+
+      # Livraison en production : la sauvegarde que l'on prendrait en cas d'incident est prouvée utilisable (restaurée dans une base
+      # temporaire, tables comparées, base temporaire supprimée). La base en service n'est pas touchée.
+      - name: Test de restauration de la sauvegarde (non destructif)
+        if: inputs.verifier_restauration
+        env:
+          PORT: ${{ vars.DEPLOY_PORT }}
+          HOTE: ${{ vars.DEPLOY_HOST }}
+          UTILISATEUR: ${{ vars.DEPLOY_USER }}
+          INTERPRETEUR: ${{ vars.DEPLOY_SHELL }}
+        run: |
+          # shellcheck disable=SC2016  # $HOME et SIDEKEY_DIR sont développés sur le serveur, pas ici
+          if printf '%s\n' 'cd "${SIDEKEY_DIR:-$HOME/sidekey}" && sh scripts/test-restauration.sh' \
+              | ssh -i ~/.ssh/deploy_key -p "${PORT:-22}" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+                  "$UTILISATEUR@$HOTE" "${INTERPRETEUR:+$INTERPRETEUR }sh -s" > "$RUNNER_TEMP/restauration.log" 2>&1; then
+            ETAT=réussi
+          else
+            ETAT=ÉCHEC
+          fi
+          cat "$RUNNER_TEMP/restauration.log"
+          { echo "### Test de restauration : $ETAT"; echo; echo '```'; cat "$RUNNER_TEMP/restauration.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          [ "$ETAT" = réussi ]
 
       # Version défectueuse : retour à la précédente (images seulement ; la base se restaure à la main, voir docs/exploitation/)
       - name: Retour arrière automatique

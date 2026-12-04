@@ -41,5 +41,6 @@ jobs:
       sha: ${{ needs.verifier.outputs.sha }}
       tag: ${{ github.ref_name }}
       build: false
+      verifier_restauration: true
     # Sans « inherit », le workflow réutilisable ne reçoit pas les secrets de son environnement (ils arrivent vides)
     secrets: inherit
