@@ -62,7 +62,9 @@ for (const langue of ['fr', 'en'] as const) {
     await verifierAccessibilite(page, 'E08 confirmation')
 
     await page.getByRole('link', { name: t(langue, 'checkout.seeKeys') }).click()
-    await page.getByRole('button', { name: new RegExp(t(langue, 'account.reveal')) }).first().click()
+    // On cible la clé achetée (jeu + plateforme), pas « le premier bouton » : les blocs de commande se chargent chacun de leur côté et le
+    // jeu d'essai contient d'anciennes commandes payées dont les clés ne se déchiffrent pas (« Erreur interne » si on les révèle).
+    await page.getByRole('button', { name: `${t(langue, 'account.reveal')} ${JEU.titre} · ${JEU.plateforme}` }).click()
     const importees: string[] = JSON.parse(readFileSync(FICHIER_CLES, 'utf-8'))
     const affichee = page.getByText(/^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/).first()
     await expect(affichee).toBeVisible()
