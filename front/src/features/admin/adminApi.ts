@@ -97,6 +97,11 @@ export function deactivateGame(gameId: string, options: Options = {}): Promise<v
   return apiRequest<void>(`admin/jeux/${id(gameId)}`, { method: 'DELETE', ...options })
 }
 
+/** Suppression définitive d'un jeu créé par erreur : refusée (409) tant qu'une offre ou un avis s'y rattache. */
+export function deleteGame(gameId: string, options: Options = {}): Promise<void> {
+  return apiRequest<void>(`admin/jeux/${id(gameId)}/definitif`, { method: 'DELETE', ...options })
+}
+
 // --- Jaquette ---------------------------------------------------------------------------------------
 
 /** Téléverse l'image dans le champ « jaquette » d'un formulaire multipart. */

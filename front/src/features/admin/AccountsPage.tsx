@@ -7,7 +7,7 @@ import { toSupportedLanguage } from '../../i18n/config'
 import { useAuth } from '../auth/useAuth'
 import { changeRole, fetchAccounts } from './adminApi'
 import { formatDateTime } from './orderFormat'
-import { ROLES, type AdminAccount, type Role } from './types'
+import { ASSIGNABLE_ROLES, type AdminAccount, type Role } from './types'
 
 /** Onglets de la section sécurité (E16) : comptes et journal d'audit. */
 export function SecurityTabs() {
@@ -91,6 +91,8 @@ function AccountRow({ account }: { account: AdminAccount }) {
   const [saved, setSaved] = useState<Role>(account.roles[0] ?? 'CLIENT')
   const [message, setMessage] = useState('')
   const self = user?.id === account.id
+  // Un compte administrateur (le sien ou un autre) n'a pas de sélecteur : on ne le rétrograde pas d'ici.
+  const locked = self || account.roles.includes('ADMIN')
   const name = `${account.prenom} ${account.nom}`
   const backOffice = role !== 'CLIENT'
 
@@ -114,7 +116,7 @@ function AccountRow({ account }: { account: AdminAccount }) {
       </th>
       <td>{account.email}</td>
       <td>
-        {self ? (
+        {locked ? (
           t(`admin.accounts.roles.${saved}`)
         ) : (
           <div className="row-actions">
@@ -122,7 +124,7 @@ function AccountRow({ account }: { account: AdminAccount }) {
               {t('admin.accounts.roleOf', { name })}
             </label>
             <select id={`role-${account.id}`} value={role} onChange={(event) => setRole(event.target.value as Role)} style={{ minHeight: '2.4rem', borderRadius: 8, border: '1px solid var(--field-line)', padding: '0 0.5rem' }}>
-              {ROLES.map((r) => (
+              {ASSIGNABLE_ROLES.map((r) => (
                 <option key={r} value={r}>
                   {t(`admin.accounts.roles.${r}`)}
                 </option>

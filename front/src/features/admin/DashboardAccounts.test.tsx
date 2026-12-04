@@ -23,8 +23,9 @@ const ACCOUNTS: AdminAccountPage = {
     { id: USER.id, prenom: 'Léa', nom: 'Roy', email: 'admin@sidekey.test', roles: ['ADMIN'], a2fActive: true, actif: true, derniereConnexion: '2026-12-01T09:00:00+00:00' },
     { id: 'c-2', prenom: 'Hugo', nom: 'Payet', email: 'hugo@example.test', roles: ['CLIENT'], a2fActive: false, actif: true, derniereConnexion: null },
     { id: 'c-3', prenom: 'Inès', nom: 'Hoarau', email: 'ines@example.test', roles: ['MODERATEUR'], a2fActive: false, actif: false, derniereConnexion: null },
+    { id: 'c-4', prenom: 'Paul', nom: 'Grondin', email: 'paul@example.test', roles: ['ADMIN'], a2fActive: true, actif: true, derniereConnexion: null },
   ],
-  total: 3,
+  total: 4,
   page: 1,
   nombrePages: 1,
 }
@@ -93,6 +94,15 @@ describe('écran E16 — comptes et rôles', () => {
     expect(await screen.findByText('Rôle de Hugo Payet : Gestionnaire.')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ role: 'GESTIONNAIRE' })
     expect(screen.queryByRole('button', { name: /Enregistrer\s*Hugo Payet/ })).not.toBeInTheDocument()
+  })
+
+  it('ne propose jamais le rôle administrateur et laisse les comptes administrateurs en lecture seule', async () => {
+    stubServer((req) => (req.path.startsWith('admin/utilisateurs') && req.method === 'GET' ? jsonResponse(ACCOUNTS) : undefined), ADMIN)
+    renderAt('/admin/utilisateurs')
+
+    const select = await screen.findByRole('combobox', { name: 'Rôle de Hugo Payet' })
+    expect(within(select).getAllByRole('option').map((o) => o.getAttribute('value'))).toEqual(['CLIENT', 'MODERATEUR', 'GESTIONNAIRE'])
+    expect(screen.queryByRole('combobox', { name: 'Rôle de Paul Grondin' })).not.toBeInTheDocument()
   })
 
   it('recherche par nom ou e-mail et affiche le refus de l’API', async () => {

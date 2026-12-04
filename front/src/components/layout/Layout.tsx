@@ -1,10 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { hasBackOffice } from '../../features/admin/backOffice'
 import { useAuth } from '../../features/auth/useAuth'
 import { useCart } from '../../features/panier/useCart'
 import { LanguageSwitcher } from './LanguageSwitcher'
+import { usePageTitle } from './usePageTitle'
 
 /**
  * Gabarit commun (maquette C-02) : lien d'évitement, bandeau d'information, barre (logo, navigation, langue, compte,
@@ -19,6 +20,20 @@ export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const [query, setQuery] = useState('')
   const backOffice = pathname.startsWith('/admin')
+  const premierRendu = useRef(true)
+
+  usePageTitle()
+
+  // Changement d'écran (la SPA ne recharge pas la page) : le focus passe au contenu pour que le clavier et le lecteur d'écran
+  // reprennent en haut du nouvel écran (WCAG 2.4.3). Un écran qui place lui-même le focus (alerte, titre) est respecté.
+  useEffect(() => {
+    if (premierRendu.current) {
+      premierRendu.current = false
+      return
+    }
+    const contenu = document.getElementById('contenu')
+    if (contenu !== null && !contenu.contains(document.activeElement)) contenu.focus()
+  }, [pathname])
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -31,7 +46,11 @@ export function Layout({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#contenu">
         {t('skipLink')}
       </a>
-      {backOffice ? null : <p className="top-strip">{t('header.strip')}</p>}
+      {backOffice ? null : (
+        <aside className="top-strip" aria-label={t('header.stripLabel')}>
+          <p>{t('header.strip')}</p>
+        </aside>
+      )}
       <header className="site-header">
         <div className="wrap header-bar">
           <Link to="/" className="logo" aria-label={t('header.home')}>

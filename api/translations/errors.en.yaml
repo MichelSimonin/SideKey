@@ -43,6 +43,7 @@ error:
     a2f_obligatoire: 'Two-factor authentication is mandatory for this account: it cannot be turned off.'
     utilisateur_introuvable: 'This account does not exist.'
     role_soi_meme: 'You cannot change your own role.'
+    role_administrateur: 'The administrator role cannot be granted or removed from the back office.'
     # Orders (F-06)
     compte_non_verifie: 'Verify your email address before ordering.'
     panier_vide: 'Your cart is empty.'

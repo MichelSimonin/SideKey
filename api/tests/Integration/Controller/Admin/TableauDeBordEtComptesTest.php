@@ -94,6 +94,23 @@ final class TableauDeBordEtComptesTest extends CommandesAdminWebTestCase
         self::assertSame(404, $this->etat()['statut']);
     }
 
+    public function testUnAdministrateurNeDonneNiNeRetireLeRoleAdministrateur(): void
+    {
+        $jeton = $this->jetonPour(self::ADMIN);
+        $client = $this->acheteur();
+
+        $this->json('PUT', '/api/admin/utilisateurs/'.$client['id'].'/role', ['role' => 'ADMIN'], $jeton);
+        self::assertSame(403, $this->etat()['statut']);
+        self::assertSame(['CLIENT'], $this->connexion->fetchFirstColumn('SELECT role_code FROM utilisateur_role WHERE utilisateur_id = :id::uuid', ['id' => $client['id']]));
+
+        // Un second administrateur ne peut pas non plus être rétrogradé depuis le back-office.
+        $this->connexion->executeStatement("UPDATE utilisateur_role SET role_code = 'ADMIN' WHERE utilisateur_id = :id::uuid", ['id' => $client['id']]);
+        $this->json('PUT', '/api/admin/utilisateurs/'.$client['id'].'/role', ['role' => 'CLIENT'], $jeton);
+        self::assertSame(403, $this->etat()['statut']);
+        self::assertSame(['ADMIN'], $this->connexion->fetchFirstColumn('SELECT role_code FROM utilisateur_role WHERE utilisateur_id = :id::uuid', ['id' => $client['id']]));
+        self::assertSame(0, (int) $this->connexion->fetchOne("SELECT count(*) FROM journal_audit WHERE action = 'ROLE_MODIFIE' AND ressource_id = :id::uuid", ['id' => $client['id']]));
+    }
+
     public function testLaGestionDesComptesEstReserveeALAdministrateur(): void
     {
         $cible = $this->idCompte(self::MODERATEUR);
