@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import * as OTPAuth from 'otpauth'
-import { connecter, FICHIER_CLES, GESTIONNAIRE, JEU, t, verifierAccessibilite } from './outils'
+import { connecter, FICHIER_CLES, FICHIER_SESSION_GESTIONNAIRE, GESTIONNAIRE, JEU, t, verifierAccessibilite } from './outils'
 
 /**
  * Mise en place, par l'interface uniquement (CDC §14.3) : le gestionnaire se connecte, s'enrôle à l'A2F (code TOTP calculé
@@ -41,4 +41,5 @@ test('le gestionnaire active l’A2F puis importe des clés', async ({ page }) =
 
   mkdirSync(dirname(FICHIER_CLES), { recursive: true })
   writeFileSync(FICHIER_CLES, JSON.stringify(cles))
+  await page.context().storageState({ path: FICHIER_SESSION_GESTIONNAIRE })   // session réutilisée par audit-rgaa.spec.ts
 })

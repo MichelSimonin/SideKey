@@ -106,7 +106,7 @@ describe('éditeurs (US-50)', () => {
     renderAt('/admin/editeurs')
     await screen.findByRole('table')
 
-    await user.click(screen.getByRole('button', { name: 'Renommer Studio Lune' }))
+    await user.click(screen.getByRole('button', { name: 'Modifier Studio Lune' }))
     const field = screen.getByLabelText("Nom de l'éditeur Studio Lune")
     expect(field).toHaveFocus()
     await user.clear(field)
@@ -264,7 +264,7 @@ describe('plateformes (US-50)', () => {
     renderAt('/admin/plateformes')
     await screen.findByRole('table')
 
-    await user.click(screen.getByRole('button', { name: 'Renommer Steam' }))
+    await user.click(screen.getByRole('button', { name: 'Modifier Steam' }))
     const table = screen.getByRole('table')
     expect(within(table).queryByLabelText('Code')).not.toBeInTheDocument()
     const field = within(table).getByLabelText('Libellé de la plateforme Steam')

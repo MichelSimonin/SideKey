@@ -601,6 +601,18 @@ La file « à vérifier » est l'endroit où un humain tranche ce que l'anti-fra
 | Mot de passe public du jeu d'essai sur une recette ouverte | Remplacé à chaque déploiement par `DEMO_PASSWORD` (argon2id) ; l'A2F factice du jeu d'essai est retirée (chacun enrôle la sienne) ; `seed-recette.sh` refuse de tourner hors `APP_ENV=prod` ou sans mot de passe | `api/sql/bin/seed-recette.sh` ; connexion avec l'ancien mot de passe : 401 |
 | Perte des données | Sauvegarde avant chaque migration (compte `sk_backup` en lecture seule), archive relue, 14 conservées ; restauration testée | §6.9, `backup.sh`, `restore.sh` |
 
+### 7.10 Tests de sécurité croisés et audit d'accessibilité ✅ (L-01)
+
+Les attaques ont été rejouées de l'extérieur contre la pile « type recette », feature par feature, et rangées dans une **grille OWASP Top 10** : [tests-croises-owasp.md](../securite/tests-croises-owasp.md). Les quatre défauts trouvés au fil du projet (S-01 à S-04 : rôle ADMIN attribuable depuis le back-office, session perdue au rechargement, A2F effacée à chaque déploiement, pas de suppression définitive d'un jeu) sont corrigés ; sept risques résiduels sont listés avec leur décision (R-01 à R-07).
+
+| Contrôle | Preuve |
+|---|---|
+| Sondes OWASP rejouables, avec verdict et code de sortie, lancées **dans la CI** après les tests de bout en bout (accès, en-têtes, cookies, injections, CORS et CSRF du rafraîchissement, limitation de débit) | `scripts/sondes-securite.sh`, `scripts/e2e.sh` |
+| Audit d'accessibilité RGAA des écrans principaux : axe-core (WCAG 2.1 A et AA) + titre de page propre à chaque écran, focus clavier, réaffichage à 320 px, FR et EN ; seuil bloquant en CI | [audit-rgaa.md](../accessibilite/audit-rgaa.md), `e2e/tests/audit-rgaa.spec.ts` |
+| Cinq corrections issues de l'audit : titre de page de chaque écran (tous s'appelaient « SideKey »), focus ramené au contenu à chaque navigation, bandeau d'information rangé dans un repère, nom accessible des boutons « Modifier » aligné sur leur texte visible, graphique des ventes sans débordement à 320 px | `usePageTitle.ts`, `Layout.tsx`, `index.css`, `App.test.tsx` |
+
+L'audit automatique ne remplace pas un audit manuel avec lecteur d'écran : la mention « partiellement conforme » du pied de page est maintenue (voir le reste à faire dans l'audit).
+
 ---
 
 ## 8. Réalisations : extraits de code commentés
@@ -808,7 +820,8 @@ Aucun extrait n'est en attente : le pipeline de déploiement et le retour arriè
 | API : unitaires | Règles métier avec doublures : mots de passe, sessions, RBAC, catalogue, chiffrement des clés, TOTP, commande, paiement et anti-fraude aux frontières, back-office | 606 / 606 ✅ |
 | API : intégration | PostgreSQL et Redis réels : dépôts, cache, panier, parcours HTTP complets (commande, paiement, back-office, espace client, comptes, avis), **concurrence réelle sur la dernière clé** | 416 / 416 ✅ |
 | API : sécurité | JWT falsifiés, matrice d'accès par HTTP, injections, XSS stockée, fichiers hostiles, **aucune clé ni donnée de carte en clair** nulle part, rejeu de paiement | 339 / 339 ✅ |
-| Front (Vitest) | Client HTTP, session, tous les écrans (E01 à E16) : champs, erreurs reliées, focus, FR / EN, HTML jamais interprété | 263 / 263 ✅ |
+| Front (Vitest) | Client HTTP, session, tous les écrans (E01 à E16) : champs, erreurs reliées, focus, FR / EN, HTML jamais interprété, titre de page et focus à la navigation | 271 / 271 ✅ |
+| Bout en bout (Playwright) | Tunnel d'achat FR et EN (Chromium, Firefox et WebKit), connexion A2F, import de clés ; **audit RGAA** des écrans principaux ; **sondes OWASP** rejouées sur la pile réelle (§7.10) | Verte en CI |
 | CI | Audits, PHPStan niveau 8, Semgrep, lint, build, tests SQL, **migrations Doctrine rejouées sur base vide et schéma comparé**, images de production construites et contrôlées, compose, Caddyfile et scripts d'exploitation validés (ShellCheck) ; couverture PHP 98 % des services, front 94,9 % des lignes (seuil bloquant 90 %) | Verte sur chaque PR |
 
 Le détail des cas testés, partie par partie, est en [annexe B](#annexe-b--détail-des-tests).
@@ -904,7 +917,7 @@ Entrées relevées pendant F-03 (authentification), toutes consultées le 25/11/
 
 ### 13.1 Fait
 
-Conception complète (besoins, maquettes Figma et Penpot, 10 ADR, 17 diagrammes, MCD / MLD / MPD, DICP) ; socle et CI complète (T-00, T-03) ; base de données et PL/pgSQL (T-01, T-02) ; les dix features prioritaires F-01 à F-10 ; l'intégration de la maquette (C-02) et cinq éléments du pool (P-01, P-05, P-06, P-11, P-12). Le tableau détaillé, avec les preuves dans le dépôt, est en [annexe C](#annexe-c--état-détaillé-de-ce-qui-est-fait).
+Conception complète (besoins, maquettes Figma et Penpot, 10 ADR, 17 diagrammes, MCD / MLD / MPD, DICP) ; socle et CI complète (T-00, T-03) ; base de données et PL/pgSQL (T-01, T-02) ; les dix features prioritaires F-01 à F-10 ; l'intégration de la maquette (C-02) et cinq éléments du pool (P-01, P-05, P-06, P-11, P-12) ; les tests de sécurité croisés et l'audit d'accessibilité (L-01). Le tableau détaillé, avec les preuves dans le dépôt, est en [annexe C](#annexe-c--état-détaillé-de-ce-qui-est-fait).
 
 ### 13.2 Pas encore fait
 
@@ -915,7 +928,7 @@ Conception complète (besoins, maquettes Figma et Penpot, 10 ADR, 17 diagrammes,
 | Déploiement | Premier déploiement sur la machine de recette et mesure réelle de la durée ; hébergeur UE de la production (ADR à écrire) ; copie des sauvegardes hors machine | T-04 (#6), L-02 |
 | Fonctionnel | E-mail de confirmation (US-33) ; remboursement d'une commande déjà payée (RG-20) ; réinitialisation du mot de passe (P-04) ; alerte de stock bas (P-09, la liste existe dans le tableau de bord) ; fusion du panier invité (P-10) | Pool |
 | Dossier | Comptes rendus quotidiens, veille personnelle (§10, premières entrées faites), recherche anglophone (§11), cas k6 et paiement après expiration du jeu d'essai de l'achat concurrent (§9.3.2), captures prises dans l'application (E02, E03, E07, E11, E15), bilan | L-03 (#34) |
-| Livraison | Tests de sécurité croisés et audit RGAA, v1.0.0 et restauration, diaporama, répétition | L-01, L-02, L-04, L-05 |
+| Livraison | v1.0.0 et restauration, diaporama, répétition. Audit manuel RGAA avec lecteur d'écran et déclaration d'accessibilité complète (§7.10) | L-02, L-04, L-05 |
 
 ### 13.3 Points de vigilance
 
@@ -953,7 +966,8 @@ Conception complète (besoins, maquettes Figma et Penpot, 10 ADR, 17 diagrammes,
 | ADR | [docs/adr](../adr/README.md) |
 | Diagrammes UML | [docs/uml](../uml/README.md) |
 | Architecture et modèle de données | [docs/architecture](../architecture/README.md) |
-| Sécurité (DICP, patrons) | [docs/securite](../securite/README.md) |
+| Sécurité (DICP, patrons, tests croisés) | [docs/securite](../securite/README.md) |
+| Audit d'accessibilité RGAA | [audit-rgaa.md](../accessibilite/audit-rgaa.md) |
 | Installation et commandes | [README du dépôt](../../README.md) |
 
 ### Annexe A — Extraits de code complémentaires
@@ -1559,6 +1573,7 @@ Deux choix qui ne se voient pas dans le code : (1) le déploiement **ne restaure
 | Maquettes | 16 écrans desktop FR dans Figma ; **19 écrans en maquettes interactives (180 liens, 2 parcours) et en wireframes dans Penpot** ; inventaire, enchaînement ; textes FR → EN de E01 à E08, spécification mobile, grille de revue persona | [docs/maquettes](../maquettes/ecrans.md) |
 | Conception | 10 ADR, 17 diagrammes PlantUML, architecture en couches, MCD / MLD / MPD commentés ; C-03 fermée, critères revérifiés (§6.5) | [docs/adr](../adr/README.md), [docs/uml](../uml/README.md), [docs/architecture](../architecture/README.md) |
 | Sécurité (conception) | Analyse DICP, patrons de sécurité, mapping OWASP | [docs/securite](../securite/README.md) |
+| Tests croisés et accessibilité | Grille OWASP Top 10 par feature, sondes rejouables en CI, quatre défauts corrigés, risques résiduels listés ; audit RGAA des écrans principaux (axe + contrôles propres), cinq corrections (L-01) | [tests-croises-owasp.md](../securite/tests-croises-owasp.md), [audit-rgaa.md](../accessibilite/audit-rgaa.md), `scripts/sondes-securite.sh`, `e2e/tests/audit-rgaa.spec.ts` |
 | Socle technique | Monorepo Symfony 7.4 / React 19, Docker Compose de dev, Makefile | `compose.yaml`, `Makefile` |
 | CI complète | Jobs api / front / docker / database / **phpstan** / **semgrep**, `ci-success` qui les agrège, `pr-title`, audits bloquants en production, **PHPStan niveau 8**, **Semgrep avec règles de couches et SQL**, **couverture publiée** (seuil bloquant 90 % des services et repositories), actions épinglées par empreinte, Dependabot (T-03) | `.github/workflows/`, `.github/dependabot.yml`, `api/phpstan.dist.neon`, `semgrep/`, [ADR-0009](../adr/0009-ci-analyse-statique-securite-et-couverture.md) |
 | Base de données | Schéma PostgreSQL (21 tables), contraintes et index, comptes SGBD à moindre privilège, jeu d'essai, sauvegarde et restauration testées (T-01) ; fonctions et triggers défensifs, test de concurrence (T-02) | `api/sql/`, `api/tests/Database/` |

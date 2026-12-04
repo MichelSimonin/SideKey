@@ -26,6 +26,9 @@ export const GESTIONNAIRE = 'gestionnaire@sidekey.test'
 /** Offre du jeu d'essai sans aucune clé : le stock vient uniquement de l'import de la mise en place. */
 export const JEU = { slug: 'jeu-essai-05', titre: 'Néon Mirage', plateforme: 'Xbox Store' }
 export const FICHIER_CLES = join(ici, '../resultats/cles-importees.json')
+/** Session du gestionnaire (cookies) gardée par la mise en place pour auditer le back-office sans refaire l'A2F (L-01). */
+export const FICHIER_SESSION_GESTIONNAIRE = join(ici, '../resultats/session-gestionnaire.json')
+export const FICHIER_RAPPORT_RGAA = join(ici, '../resultats/audit-rgaa.json')
 
 export async function connecter(page: Page, langue: Langue, email: string) {
   await page.getByLabel(t(langue, 'auth.fields.email')).fill(email)
